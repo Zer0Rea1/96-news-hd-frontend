@@ -14,6 +14,7 @@ export default function Header({ date }) {
     <header className="site-header">
       <div className="utility-bar"><div className="news-container utility-content">
         <time>{date}</time>
+        <Link href="/apply" aria-current={pathname === '/apply' ? 'page' : undefined}>درخواست دیں</Link>
       </div></div>
       <div className="news-container masthead">
         <button type="button" className="icon-button mobile-menu-button" aria-label="مینو کھولیں"
@@ -41,6 +42,7 @@ export default function Header({ date }) {
       </div>
       <nav aria-label="موبائل مینو">
         <Link href="/" onClick={closeMenu}>صفحہ اول</Link>
+        <Link href="/apply" className={pathname === '/apply' ? 'active' : undefined} onClick={closeMenu}>درخواست دیں</Link>
         {categories.map(item => <Link key={item.slug} className={pathname === `/page/${item.slug}` ? 'active' : undefined} href={`/page/${item.slug}`} onClick={closeMenu}>{item.label}</Link>)}
       </nav>
     </dialog>

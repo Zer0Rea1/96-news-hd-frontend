@@ -23,8 +23,9 @@ try {
   for (const path of ['/news/missing', '/tag/missing', '/page/unknown', '/admin']) assert.equal((await get(path)).status, 404, path);
   const tag = await get('/tag/pakistan'); assert.equal(tag.status, 200); assert(tag.html.includes('<title>پاکستان | 96 News HD | ہر خبر باوثوق</title>'));
   const search = await get('/search?q=' + encodeURIComponent('پاکستان')); assert.equal(search.status, 200); assert(search.html.includes('content="noindex, follow"')); assert(search.html.includes('پاکستان کی خبر'));
+  const apply = await get('/apply'); assert.equal(apply.status, 200); assert(apply.html.includes('نمائندگی کے لیے درخواست')); assert(apply.html.includes('action="/apply"')); assert(apply.html.includes('name="cnic"')); assert(apply.html.includes('درخواستیں فی الحال وصول نہیں کی جا رہیں')); assert(apply.html.includes('https://www.96newshd.com/apply'));
   const robots = await get('/robots.txt'); assert.equal(robots.status, 200); assert(robots.html.includes('https://www.96newshd.com/sitemap.xml'));
-  const sitemap = await get('/sitemap.xml'); assert.equal(sitemap.status, 200); assert(sitemap.html.includes('/news/' + encodeURIComponent(slug))); assert(!sitemap.html.includes('/admin'));
+  const sitemap = await get('/sitemap.xml'); assert.equal(sitemap.status, 200); assert(sitemap.html.includes('/news/' + encodeURIComponent(slug))); assert(!sitemap.html.includes('/admin')); assert(sitemap.html.includes('https://www.96newshd.com/apply'));
   const live = await get('/live'); assert.equal(live.status, 200); assert(live.html.includes('فی الحال بند')); assert(!live.html.includes('<video'));
   console.log('HTTP verification passed: rendered news, article metadata/JSON-LD, direct sharing URL, canonical redirect, 404s, tags/search, robots, sitemap, paused live.');
 } finally { app.kill(); backend.stop(true); }
