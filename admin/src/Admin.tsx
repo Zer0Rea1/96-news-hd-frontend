@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, NavLink, Route, Routes } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -50,6 +50,7 @@ import Dialog from "./components/Dialog";
 import ReporterForm from "./components/ReporterForm";
 import QRCodeDialog from "./components/QRCodeDialog";
 import RenewDialog from "./components/RenewDialog";
+import NfcTools from "./components/NfcTools";
 import PaymentSettings from "./components/PaymentSettings";
 import MembershipRoles from "./components/MembershipRoles";
 import Applications from "./components/Applications";
@@ -144,6 +145,8 @@ function Admin({ session }: { session: Session | null }) {
   const [filter, setFilter] = useState("all");
   const [city, setCity] = useState("all");
   const [page, setPage] = useState(1);
+  const [nfcMatch, setNfcMatch] = useState<{ id: string } | null>(null);
+  const nfcRow = useRef<HTMLTableRowElement>(null);
   const [modal, setModal] = useState<
     "new" | "edit" | "qr" | "profile" | "delete" | "renew" | "bulk-qr" | null
   >(null);
@@ -261,6 +264,15 @@ function Admin({ session }: { session: Session | null }) {
   function closeModal() {
     if (!deleting) setModal(null);
   }
+  async function identifyNfcReporter(id: string, signal: AbortSignal) {
+    const fresh = await loadReporters(signal);
+    if (signal.aborted) throw new DOMException("NFC lookup cancelled", "AbortError");
+    const index = fresh.findIndex(reporter => reporter.id === id);
+    if (index < 0) throw new Error("This card’s reporter is no longer in the directory. Refresh the directory or check the card’s profile link.");
+    setReporters(fresh); setSearch(""); setFilter("all"); setCity("all");
+    setPage(Math.floor(index / 6) + 1); setMenu(null); setNfcMatch({ id });
+    return fresh[index];
+  }
   const counts = {
     all: reporters.length,
     active: reporters.filter((r) => credentialStatus(r) === "active").length,
@@ -279,6 +291,12 @@ function Admin({ session }: { session: Session | null }) {
   const totalPages = Math.max(1, Math.ceil(filtered.length / 6));
   const currentPage = Math.min(page, totalPages);
   const visible = filtered.slice((currentPage - 1) * 6, currentPage * 6);
+  useEffect(() => {
+    if (nfcMatch && nfcRow.current) {
+      nfcRow.current.scrollIntoView({ block: "center", behavior: "auto" });
+      nfcRow.current.focus({ preventScroll: true });
+    }
+  }, [nfcMatch, currentPage]);
   return (
     <div className="app-shell">
       <a href="#main" className="skip-link">
@@ -417,6 +435,7 @@ function Admin({ session }: { session: Session | null }) {
                         </button>
                         </div>
                       </div>
+                      <NfcTools reporters={reporters} onRead={identifyNfcReporter} onScanStart={() => setNfcMatch(null)} />
                       <div className="reporter-counts" aria-label="Reporter status filters">
                         {([['all', 'All', counts.all], ['active', 'Active', counts.active], ['expired', 'Expired', counts.expired], ['draft', 'Drafts', counts.draft]] as const).map(([value, label, count]) => <button key={value} className={filter === value ? 'selected' : ''} aria-pressed={filter === value} onClick={() => { setFilter(value); setPage(1); }}>{label}<span>{loading ? '…' : count}</span></button>)}
                       </div>
@@ -536,7 +555,7 @@ function Admin({ session }: { session: Session | null }) {
                               <tbody>
                                 {!loading &&
                                   visible.map((r) => (
-                                    <tr key={r.id}>
+                                    <tr key={r.id} className={nfcMatch?.id === r.id ? "nfc-match" : undefined} ref={nfcMatch?.id === r.id ? nfcRow : undefined} tabIndex={nfcMatch?.id === r.id ? -1 : undefined}>
                                       <td>
                                         <button
                                           className="reporter-name"
@@ -545,6 +564,7 @@ function Admin({ session }: { session: Session | null }) {
                                           <Avatar reporter={r} />
                                           <span>
                                             <strong>{r.name}</strong>
+                                            {nfcMatch?.id === r.id && <span className="nfc-match-label">NFC match</span>}
                                             <small>
                                               {r.designation}
                                               <span className="card-id">

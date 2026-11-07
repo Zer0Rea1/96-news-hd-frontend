@@ -6,7 +6,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && NODE_ENV=production vite build",
     "start": "vite preview --host 0.0.0.0",
-    "test": "bun test tests/domain.test.ts && bun test --preload ./tests/setup.js tests/news.test.tsx tests/membership.test.tsx",
+    "test": "bun test tests/domain.test.ts && bun test --preload ./tests/setup.js tests/news.test.tsx tests/membership.test.tsx && bun test --preload ./tests/setup.js tests/nfc.test.tsx",
     "test:browser": "playwright test"
   },
   "dependencies": {

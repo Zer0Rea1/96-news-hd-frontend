@@ -34,12 +34,12 @@ export async function request<T>(
   return body;
 }
 // shortcut: filtering is local; query filters and counts in Postgres for thousands of reporters.
-export async function loadReporters() {
+export async function loadReporters(signal?: AbortSignal) {
   const rows: Reporter[] = [];
   let page = 1;
   while (true) {
     const data = await request<{ reporters: Reporter[]; total: number }>(
-      `/admin/reporters?page=${page}`,
+      `/admin/reporters?page=${page}`, { signal },
     );
     rows.push(...data.reporters);
     if (rows.length >= data.total || !data.reporters.length) return rows;
