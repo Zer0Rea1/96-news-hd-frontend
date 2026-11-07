@@ -1218,7 +1218,7 @@ tbody tr:hover {
   overflow: hidden;
   container-type: inline-size;
   background-color: white;
-  background-image: url('/reporter-card.webp');
+  background-image: url('/reporter-card-v2.png');
   background-size: 207.6812% 100%;
   background-repeat: no-repeat;
   color: #111;
@@ -1249,7 +1249,7 @@ tbody tr:hover {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: url('/reporter-card.webp') left / 207.6812% 100% no-repeat;
+  background: url('/reporter-card-v2.png') left / 207.6812% 100% no-repeat;
   clip-path: inset(55% 19% 28.6% 56%);
   filter: url('#press-authority-ink');
 }
