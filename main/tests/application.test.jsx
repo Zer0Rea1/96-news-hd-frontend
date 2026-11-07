@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import ApplicationForm from '../src/components/ApplicationForm';
 import { applicationLocations, applicationPositions, applicationLocationLevel, applicationDesignationArea, applicationRoleProvinces, emptyApplication, changeApplication, validateApplication, validateApplicationPhoto } from '../src/lib/application';
 
-const valid = { ...emptyApplication, name: 'ٹیسٹ درخواست گزار', phone: '03001234567', cnic: '35202-1234567-1', address: 'ٹیسٹ پتہ', province: 'Punjab', district: 'Lahore', role: applicationPositions[0] };
+const valid = { ...emptyApplication, name: 'ٹیسٹ درخواست گزار', father_name: 'Test Father', phone: '03001234567', cnic: '35202-1234567-1', address: 'ٹیسٹ پتہ', province: 'Punjab', district: 'Lahore', role: applicationPositions[0] };
 const district = applicationLocations.find(p => p.name === valid.province).districts.find(d => d.name === valid.district);
 valid.tehsil = district.tehsils[0] || '';
 valid.city = district.cities[0] || '';
@@ -44,7 +44,7 @@ test('review validates without sending, persisting, or claiming to submit the ap
   await mount(); await review(); expect(document.getElementById('apply-role-error')).not.toBeNull(); expect(document.activeElement.name).toBe('role');
   await input('role', valid.role);
   for (const [name, value] of Object.entries(valid)) if (name !== 'role') await input(name, value);
-  await review(); const section = document.querySelector('.application-review'); expect(section).not.toBeNull(); expect(section.textContent).toContain(valid.cnic); expect(section.textContent).toContain('یہ درخواست جمع نہیں ہوئی'); expect(section.querySelector('button:disabled')).not.toBeNull(); expect(document.activeElement.id).toBe('application-review-title'); expect(calls).toHaveLength(0); expect(window.localStorage.length).toBe(0); expect(window.sessionStorage.length).toBe(0);
+  await review(); const section = document.querySelector('.application-review'); expect(section).not.toBeNull(); expect(section.textContent).toContain(valid.cnic); expect(section.textContent).toContain('Your application has not been submitted'); expect(section.querySelector('button:disabled')).not.toBeNull(); expect(document.activeElement.id).toBe('application-review-title'); expect(calls).toHaveLength(0); expect(window.localStorage.length).toBe(0); expect(window.sessionStorage.length).toBe(0);
   await act(async () => section.querySelector('.application-edit').click()); expect(document.querySelector('[name="name"]').value).toBe(valid.name); expect(document.querySelector('form').hidden).toBe(false);
 });
 test('photo preview stays local and object URLs are released on replacement and unmount', async () => {
@@ -68,7 +68,7 @@ test.each([
   expect([...document.querySelectorAll('select')].map(el => el.name)).toEqual(fields);
   expect(document.querySelector('[name="district"]').disabled).toBe(true);
   if (fields.includes('tehsil')) expect(document.querySelector('[name="tehsil"]').disabled).toBe(true);
-  for (const name of ['name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
   await input('province', valid.province);
   expect(document.querySelector('[name="district"]').disabled).toBe(false);
   expect(document.querySelector('[name="district"] option[value="Lahore"]')).not.toBeNull();
@@ -82,7 +82,7 @@ test.each([
   await review(); const summary = document.querySelector('.application-review'); expect(summary).not.toBeNull();
   expect(summary.textContent).toContain(fields.includes('tehsil') ? valid.tehsil : valid.district);
   const headings = [...summary.querySelectorAll('dt')].map(el => el.textContent);
-  expect(headings).toContain('عہدے کا علاقہ');
+  expect(headings).toContain('Designation area');
   for (const location of ['صوبہ / علاقہ', 'ضلع', 'تحصیل', 'شہر / قصبہ']) expect(headings).not.toContain(location);
 });
 test('role-specific validation requires the correct parent selections and rejects mismatched tehsils', () => {
@@ -107,8 +107,8 @@ test.each(['چیف رپورٹر پنجاب', 'انچارج نمائندگان پ
   expect(applicationRoleProvinces[role]).toBe('Punjab');
   await mount(); await input('role', role);
   expect([...document.querySelectorAll('select')].map(el => el.name)).toEqual(['role']);
-  expect([...document.querySelectorAll('legend')].map(el => el.textContent)).not.toContain('عہدے کا علاقہ');
-  for (const name of ['name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  expect([...document.querySelectorAll('legend')].map(el => el.textContent)).not.toContain('Designation area');
+  for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
   await review(); const summary = document.querySelector('.application-review'); expect(summary).not.toBeNull();
   expect(summary.textContent).toContain('پنجاب');
   const headings = [...summary.querySelectorAll('dt')].map(el => el.textContent);
@@ -120,7 +120,7 @@ test('fixed province roles discard stale designation area data and require a fre
   expect(validateApplication({ ...fixed, province: 'Sindh' })).toHaveProperty('role');
   expect(changeApplication(fixed, 'role', 'رپورٹر')).toMatchObject({ province: '', district: '', tehsil: '', city: '' });
   await mount(); await input('role', 'چیف رپورٹر پنجاب'); await input('role', 'رپورٹر');
-  expect([...document.querySelectorAll('legend')].map(el => el.textContent)).toContain('عہدے کا علاقہ');
+  expect([...document.querySelectorAll('legend')].map(el => el.textContent)).toContain('Designation area');
   expect(document.querySelector('[name="province"]').value).toBe(''); expect(document.querySelector('[name="district"]').disabled).toBe(true);
 });
 
@@ -129,7 +129,7 @@ test('Reporter must select a city even when a tehsil is already selected', async
   expect(document.querySelector('[name="city"]').disabled).toBe(true);
   await input('province', valid.province); await input('district', valid.district);
   const city = document.querySelector('[name="city"]'); expect(city.disabled).toBe(false); expect(city.required).toBe(true);
-  for (const name of ['name', 'phone', 'cnic', 'address', 'tehsil']) await input(name, valid[name]);
+  for (const name of ['name', 'father_name', 'phone', 'cnic', 'address', 'tehsil']) await input(name, valid[name]);
   await review(); expect(document.querySelector('.application-review')).toBeNull(); expect(city.getAttribute('aria-invalid')).toBe('true'); expect(document.activeElement.name).toBe('city');
   await input('city', valid.city); await review(); expect(document.querySelector('.application-review').textContent).toContain(valid.city);
 });
@@ -142,7 +142,7 @@ test('Reporter can enter a city manually when the selected district has no city 
   expect(validateApplication({ ...valid, province: province.name, district: district.name, tehsil: '', city: 'x'.repeat(121) })).toHaveProperty('city');
   await mount(); await input('role', 'رپورٹر'); await input('province', province.name); await input('district', district.name);
   const field = document.querySelector('[name="city"]'); expect(field.tagName).toBe('INPUT'); expect(field.disabled).toBe(false); expect(field.required).toBe(true);
-  for (const name of ['name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
   await input('city', city); await review(); expect(document.querySelector('.application-review').textContent).toContain(city);
 });
 
@@ -169,7 +169,7 @@ test('city suggestions allow unlisted towns without claiming they are verified',
   expect(document.querySelector('[name="city"]').getAttribute('list')).toBe('apply-city-options');
   expect([...document.querySelectorAll('#apply-city-options option')].map(option => option.value)).toContain('Lahore');
   const city = 'میرا قصبہ'; expect(validateApplication({ ...valid, city })).toEqual({});
-  for (const name of ['name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
   await input('city', city); await review();
   expect(document.querySelector('.application-review').textContent).toContain(city);
 });

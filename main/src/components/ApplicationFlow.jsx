@@ -1,11 +1,14 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ApplicationForm from './ApplicationForm';
 import { supabase, memberRequest } from '../lib/member';
-import { validateApplicationPhoto } from '../lib/application';
+import { validateApplicationPhoto, applicationRoleLabel } from '../lib/application';
 
 export default function ApplicationFlow() {
   const [stage, setStage] = useState('form');
+  const stepRef = useRef(null);
+  const [showPassword, setShowPassword] = useState(false);
+  useEffect(() => { if (stage !== 'form') stepRef.current?.focus(); }, [stage]);
   const [draft, setDraft] = useState(null);
   const [application, setApplication] = useState(null);
   const [options, setOptions] = useState(null);
@@ -13,6 +16,7 @@ export default function ApplicationFlow() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [login, setLogin] = useState(false);
+  const [father, setFather] = useState('');
   const [receipt, setReceipt] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -29,22 +33,23 @@ export default function ApplicationFlow() {
       if (draft.photo) body.set('photo', draft.photo);
       saved = await memberRequest('/member/application', { method: 'POST', body });
     }
-    if (!saved) throw new Error('پہلے درخواست کا فارم پُر کریں۔');
+    if (!saved) throw new Error('No saved application was found. Go back and complete the application form first.');
     setApplication(saved); setDraft(null); setPassword(''); setConfirm('');
+    if (saved.status !== 'approved' && !saved.details.father_name?.trim()) { setStage('father'); return; }
     setStage(['awaiting_payment', 'rejected'].includes(saved.status) ? 'payment' : 'done');
   }
   async function authenticate(event) {
     event.preventDefault(); setError(''); setNotice('');
-    if (!supabase) { setError('سائن اپ کی سہولت ابھی ترتیب نہیں دی گئی۔'); return; }
-    if (!login && password !== confirm) { setError('دونوں پاس ورڈ ایک جیسے درج کریں۔'); return; }
+    if (!supabase) { setError('Account signup is not available yet. Please try again later.'); return; }
+    if (!login && password !== confirm) { setError('The passwords do not match. Enter the same password in both fields.'); return; }
     setBusy(true);
     try {
       const { data, error } = login
         ? await supabase.auth.signInWithPassword({ email, password })
         : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + '/apply' } });
-      if (error) throw error;
+      if (error) throw new Error(error.message === 'Error sending confirmation email' ? 'We could not send the confirmation email. Your form is still here. Please try again later or contact 96 News HD.' : error.message);
       if (!data.session) {
-        setNotice('اپنی ای میل میں تصدیقی لنک کھولیں، پھر اسی صفحے پر سائن ان کریں۔ معلومات محفوظ رکھنے کے لیے یہ ٹیب کھلا رکھیں۔');
+        setNotice('Check your email and open the confirmation link. Then return to this tab and sign in below. Keep this tab open so your form details are not lost.');
         setLogin(true); setPassword(''); setConfirm(''); return;
       }
       await loadApplication();
@@ -54,10 +59,17 @@ export default function ApplicationFlow() {
     setError(''); setNotice(''); setBusy(true);
     try { await loadApplication(); } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
+  async function completeFather(event) {
+    event.preventDefault(); setError(''); setBusy(true);
+    try {
+      const saved = await memberRequest('/member/application/father', { method: 'PATCH', body: JSON.stringify({ father_name: father.trim(), version: application.version }) });
+      setApplication(saved); setStage(['awaiting_payment', 'rejected'].includes(saved.status) ? 'payment' : 'done');
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
+  }
   async function pay(event) {
     event.preventDefault(); setError('');
     const validation = validateApplicationPhoto(receipt);
-    if (!receipt || validation) { setError(validation || 'ادائیگی کی رسید منتخب کریں۔'); return; }
+    if (!receipt || validation) { setError(validation || 'Choose your payment receipt.'); return; }
     setBusy(true);
     try {
       const body = new FormData(); body.set('proof', receipt); body.set('version', String(application.version));
@@ -66,29 +78,30 @@ export default function ApplicationFlow() {
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
   function start(data, photo) { const role = options.roles.find(role => role.name === data.role); setDraft({ data: { ...data, role_id: role.id, role_version: role.version }, photo }); setStage('signup'); setError(''); }
-  return <div>
-    <ol className="application-steps" aria-label="درخواست کے مراحل">{[['form', 'درخواست'], ['signup', 'اکاؤنٹ'], ['payment', 'ادائیگی'], ['done', 'درخواست کی صورتِ حال']].map(([key, text]) => <li key={key} aria-current={stage === key ? 'step' : undefined}>{text}</li>)}</ol>
-    {stage === 'form' && <><ApplicationForm roles={options?.roles || []} onContinue={options?.roles?.length ? start : undefined} initialData={draft?.data} initialPhoto={draft?.photo} /><button className="application-edit" type="button" onClick={() => { setLogin(true); setStage('signup'); }}>پہلے سے اکاؤنٹ ہے؟ سائن ان کریں</button></>}
-    {stage === 'signup' && <section><h2>{login ? 'سائن ان کریں' : 'اپنا اکاؤنٹ بنائیں'}</h2><p className="application-help">منظوری کے بعد یہی ای میل اور پاس ورڈ آپ کی ای پروفائل کے لیے استعمال ہوں گے۔</p>
-      <form className="application-form" onSubmit={authenticate}><div className="application-fields">
-        <div className="application-field application-wide"><label htmlFor="member-email">ای میل</label><input id="member-email" type="email" dir="ltr" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={254} required /></div>
-        <div className="application-field"><label htmlFor="member-password">پاس ورڈ</label><input id="member-password" type="password" dir="ltr" autoComplete={login ? 'current-password' : 'new-password'} minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} required /></div>
-        {!login && <div className="application-field"><label htmlFor="member-confirm">پاس ورڈ دوبارہ درج کریں</label><input id="member-confirm" type="password" dir="ltr" autoComplete="new-password" minLength={8} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} required /></div>}
-      </div><div className="application-actions"><button className="news-button" disabled={busy || !supabase}>{busy ? 'انتظار کریں…' : login ? 'سائن ان کریں' : 'اکاؤنٹ بنائیں'}</button><button className="application-edit" type="button" disabled={busy} onClick={() => { setLogin(!login); setError(''); }}>{login ? 'نیا اکاؤنٹ بنائیں' : 'پہلے سے اکاؤنٹ ہے'}</button></div></form>
-      {!supabase && <p className="application-notice">سائن اپ کی سہولت ابھی ترتیب نہیں دی گئی۔</p>}
-      {draft && <button className="application-edit" type="button" disabled={busy} onClick={() => setStage('form')}>فارم پر واپس جائیں</button>}
-      <p className="application-help">ای میل کی تصدیق کے بعد معلومات بھیجنے میں مسئلہ ہو تو دوبارہ سائن ان کریں۔</p>
-    </section>}
-    {stage === 'payment' && <section><h2>ادائیگی</h2><p>{application.details.role} — {application.details.designation_area}</p>
-      {application.status === 'rejected' && <p className="application-notice">رسید مسترد کر دی گئی: {application.rejection_reason}۔ درست رسید دوبارہ جمع کرا سکتے ہیں۔</p>}
-      {!options ? <p role="status">ادائیگی کی معلومات لوڈ ہو رہی ہیں…</p> : !options.paymentsEnabled ? <p className="application-notice">درخواست محفوظ ہے۔ ادائیگی کی وصولی ابھی شروع نہیں ہوئی۔ فی الحال کوئی رقم نہ بھیجیں۔</p> : <>
-        <p>قابلِ ادائیگی فیس: <bdi dir="ltr">PKR {application.fee.toLocaleString()}</bdi></p><p className="application-help">منظوری کے دن سے رکنیت کی مدت ۳۰ دن ہو گی۔</p>
-        {options.instructions && <p className="application-payment-instructions">{options.instructions}</p>}<dl className="application-accounts">{options.accounts.map(account => <div key={account.number}><dt>{account.name}</dt><dd><bdi dir="ltr">{account.number}</bdi><br />{account.title}</dd></div>)}</dl>
-        <form className="application-form" onSubmit={pay}><div className="application-field"><label htmlFor="payment-proof">ادائیگی کی رسید</label><input id="payment-proof" type="file" accept="image/jpeg,image/png,image/webp" required onChange={e => setReceipt(e.target.files?.[0] || null)} /><p className="application-help">JPG، PNG یا WebP، زیادہ سے زیادہ ۴ ایم بی۔ رسید صرف انتظامیہ کو نظر آئے گی۔</p></div><div className="application-actions"><button className="news-button" disabled={busy}>{busy ? 'رسید بھیجی جا رہی ہے…' : 'رسید جمع کرائیں'}</button></div></form>
-      </>}
-    </section>}
-    {stage === 'done' && <section><h2>{application.status === 'approved' ? 'درخواست منظور ہو گئی' : 'درخواست موصول ہو گئی'}</h2><p className="application-notice" role="status">{application.status === 'approved' ? 'اپنی ای پروفائل، ای کارڈ اور رکنیت کی تفصیلات کے لیے پروفائل پورٹل پر سائن ان کریں۔' : 'آپ کی ادائیگی کی تصدیق انتظامیہ کرے گی۔ منظوری کے بعد پروفائل پورٹل پر رسائی ملے گی۔'}</p><p>درخواست نمبر: <bdi dir="ltr">{application.id}</bdi></p><div className="application-actions"><a className="news-button" href={(process.env.NEXT_PUBLIC_PROFILE_ORIGIN || 'https://profile.96newshd.com') + '/login'}>پروفائل پورٹل</a><button className="application-edit" disabled={busy} onClick={resume}>صورتِ حال دوبارہ دیکھیں</button></div></section>}
+  return <div ref={stepRef} tabIndex={-1} className="application-flow">
+    <ol className="application-steps" aria-label="Application progress">{[['form', 'Details'], ['signup', 'Account'], ['payment', 'Payment'], ['done', 'Review']].map(([key, text], index) => <li key={key} aria-current={(stage === key || (stage === 'father' && key === 'form')) ? 'step' : undefined}><span aria-hidden="true">{index + 1}</span>{text}</li>)}</ol>
     {notice && <p className="application-notice" role="status">{notice}</p>}
     {error && <p className="application-error" role="alert">{error}</p>}
+    {stage === 'form' && <><ApplicationForm roles={options?.roles || []} onContinue={options?.roles?.length ? start : undefined} initialData={draft?.data} initialPhoto={draft?.photo} /><button className="application-edit" type="button" onClick={() => { setLogin(true); setStage('signup'); }}>Already applied? Sign in to continue</button></>}
+    {stage === 'signup' && <section><h2>{login ? 'Sign in' : 'Create your account'}</h2><p className="application-help">Use an email you can open now. After approval, use this same account to access your e-profile and e-card.</p>
+      <form className="application-form" onSubmit={authenticate}><div className="application-fields">
+        <div className="application-field application-wide"><label htmlFor="member-email">Email address</label><input id="member-email" type="email" dir="ltr" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={254} required /></div>
+        <div className="application-field"><label htmlFor="member-password">Password</label><input id="member-password" type={showPassword ? 'text' : 'password'} dir="ltr" autoComplete={login ? 'current-password' : 'new-password'} minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} required /></div>
+        {!login && <div className="application-field"><label htmlFor="member-confirm">Confirm password</label><input id="member-confirm" type={showPassword ? 'text' : 'password'} dir="ltr" autoComplete="new-password" minLength={8} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} required /></div>}
+      </div><label className="application-password-toggle"><input type="checkbox" checked={showPassword} onChange={e => setShowPassword(e.target.checked)} />Show password</label><div className="application-actions"><button className="news-button" disabled={busy || !supabase}>{busy ? 'Please wait…' : login ? 'Sign in' : 'Create account'}</button><button className="application-edit" type="button" disabled={busy} onClick={() => { setLogin(!login); setError(''); }}>{login ? 'Create a new account' : 'I already have an account'}</button></div></form>
+      {!supabase && <p className="application-notice">Account signup is not available yet. Please try again later.</p>}
+      {draft && <button className="application-edit" type="button" disabled={busy} onClick={() => setStage('form')}>Back to your details</button>}
+      <p className="application-help">Use at least 8 characters for your password. Your details are saved after you verify your email and sign in.</p>
+    </section>}
+    {stage === 'father' && <section><h2>Complete your details</h2><p>Your earlier application is missing your father’s name. Add it here so we can issue your card correctly.</p><form className="application-form" onSubmit={completeFather}><div className="application-field"><label htmlFor="member-father">Father’s name</label><input id="member-father" required maxLength={100} value={father} onChange={e => setFather(e.target.value)} dir="auto" /></div><div className="application-actions"><button className="news-button" disabled={busy}>{busy ? 'Saving…' : 'Save and continue'}</button></div></form></section>}
+    {stage === 'payment'  && <section><h2>Payment</h2><p>{applicationRoleLabel(application.details.role)} — {application.details.designation_area}</p>
+      {application.status === 'rejected' && <p className="application-notice">Receipt rejected: {application.rejection_reason}. You can upload a corrected receipt.</p>}
+      {!options ? <p role="status">Loading payment information…</p> : !options.paymentsEnabled ? <p className="application-notice">Your application is saved. Payment collection is not open yet. Do not send any money until payment instructions appear here.</p> : <>
+        <p>Amount to pay: <bdi dir="ltr">PKR {application.fee.toLocaleString()}</bdi></p><p className="application-help">Membership lasts 30 days from approval. Your card has a separate 1-year expiry.</p>
+        {options.instructions && <p className="application-payment-instructions">{options.instructions}</p>}<dl className="application-accounts">{options.accounts.map(account => <div key={account.number}><dt>{account.name}</dt><dd><bdi dir="ltr">{account.number}</bdi><br />{account.title}</dd></div>)}</dl>
+        <form className="application-form" onSubmit={pay}><div className="application-field"><label htmlFor="payment-proof">Payment receipt</label><input id="payment-proof" type="file" accept="image/jpeg,image/png,image/webp" required onChange={e => setReceipt(e.target.files?.[0] || null)} /><p className="application-help">JPG, PNG or WebP. Maximum 4 MB. Only the administration can view your receipt.</p></div><div className="application-actions"><button className="news-button" disabled={busy}>{busy ? 'Uploading receipt…' : 'Submit receipt'}</button></div></form>
+      </>}
+    </section>}
+    {stage === 'done' && <section><h2>{application.status === 'approved' ? 'Application approved' : 'Payment submitted'}</h2><p className="application-notice" role="status">{application.status === 'approved' ? 'Your e-profile, e-card and membership details are ready in the profile portal.' : 'The administration will check your payment. Your profile will become available after approval.'}</p><p>Application number: <bdi dir="ltr">{application.id}</bdi></p><div className="application-actions"><a className="news-button" href={(process.env.NEXT_PUBLIC_PROFILE_ORIGIN || 'https://profile.96newshd.com') + '/login'}>Open profile portal</a><button className="application-edit" disabled={busy} onClick={resume}>Check status again</button></div></section>}
   </div>;
 }

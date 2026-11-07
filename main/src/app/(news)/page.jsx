@@ -1,6 +1,6 @@
-import HomeContent from '../components/HomeContent';
-import { getFeed } from '../lib/news';
-import { metadataFor, SITE_ORIGIN, jsonLd } from '../lib/seo';
+import HomeContent from '../../components/HomeContent';
+import { getFeed } from '../../lib/news';
+import { metadataFor, SITE_ORIGIN, jsonLd } from '../../lib/seo';
 export const metadata = metadataFor('', '/');
 export const dynamic = 'force-dynamic';
 export default async function HomePage() {

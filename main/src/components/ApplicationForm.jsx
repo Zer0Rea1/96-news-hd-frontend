@@ -1,9 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Pencil, X } from 'lucide-react';
-import { applicationLocations, applicationPositions, applicationLocationLevel, applicationFixedProvince, applicationDesignationArea, changeApplication, emptyApplication, validateApplication, validateApplicationPhoto } from '../lib/application';
+import { ArrowRight, Pencil, X } from 'lucide-react';
+import { applicationLocations, applicationPositions, applicationLocationLevel, applicationFixedProvince, applicationDesignationArea, changeApplication, emptyApplication, applicationRoleLabel, validateApplication, validateApplicationPhoto } from '../lib/application';
 
-const labels = { role: 'مطلوبہ عہدہ', designationArea: 'عہدے کا علاقہ', name: 'مکمل نام', phone: 'فون نمبر', cnic: 'شناختی کارڈ نمبر', address: 'مکمل پتہ', province: 'صوبہ / علاقہ', district: 'ضلع', tehsil: 'تحصیل', city: 'شہر / قصبہ' };
+const labels = { role: 'Designation / role', designationArea: 'Designation area', name: 'Full name', father_name: 'Father’s name', phone: 'Phone number', cnic: 'CNIC number', address: 'Home address', province: 'Province / territory', district: 'District', tehsil: 'Tehsil', city: 'City / town' };
 
 export default function ApplicationForm({ onContinue, initialData = emptyApplication, initialPhoto = null, roles = [] }) {
   const [data, setData] = useState(initialData);
@@ -64,47 +64,48 @@ export default function ApplicationForm({ onContinue, initialData = emptyApplica
     return errors[name] ? <p className="application-error" id={`apply-${name}-error`}>{errors[name]}</p> : null;
   }
   function locationSelect(name, options, disabled, required = false) {
-    return <div className="application-field"><label htmlFor={`apply-${name}`}>{labels[name]}{required && <span className="application-required">ضروری</span>}</label>
+    return <div className="application-field"><label htmlFor={`apply-${name}`}>{labels[name]}{required && <span className="application-required">Required</span>}</label>
       <select id={`apply-${name}`} name={name} value={data[name]} onChange={change} disabled={disabled} required={required} {...errorProps(name, name === 'tehsil' || name === 'city' ? 'apply-location-hint' : undefined)}>
-        <option value="">منتخب کریں</option>{options.map(option => <option key={option} value={option}>{option}</option>)}
+        <option value="">Choose an option</option>{options.map(option => <option key={option} value={option}>{option}</option>)}
       </select>{errorMessage(name)}</div>;
   }
 
   return <>
-    <form ref={formRef} className="application-form" method="post" action="/apply" noValidate onSubmit={review} hidden={reviewed} aria-label="نمائندگی کی درخواست">
-      <fieldset><legend>مطلوبہ عہدہ</legend><div className="application-fields">
-        <div className="application-field application-wide"><label htmlFor="apply-role">{labels.role}<span className="application-required">ضروری</span></label><select id="apply-role" name="role" value={data.role} onChange={change} required {...errorProps('role')}><option value="">عہدہ منتخب کریں</option>{(roles.length ? roles.map(item => item.name) : applicationPositions).map(role => <option key={role} value={role}>{role}</option>)}</select>{errorMessage('role')}{locationLevel === 'province' && fixedProvince && <p className="application-help">اس عہدے کا مقررہ علاقہ {fixedProvince === 'Punjab' ? 'پنجاب' : fixedProvince} ہے۔</p>}</div>
+    <form ref={formRef} className="application-form" method="post" action="/apply" noValidate onSubmit={review} hidden={reviewed} aria-label="Membership application">
+      <fieldset><legend>Designation / role</legend><div className="application-fields">
+        <div className="application-field application-wide"><label htmlFor="apply-role">{labels.role}<span className="application-required">Required</span></label><select id="apply-role" name="role" value={data.role} onChange={change} required {...errorProps('role')}><option value="">Choose your role</option>{(roles.length ? roles.map(item => item.name) : applicationPositions).map(role => <option key={role} value={role}>{applicationRoleLabel(role)}</option>)}</select>{errorMessage('role')}{locationLevel === 'province' && fixedProvince && <p className="application-help">This role covers {fixedProvince === 'Punjab' ? 'Punjab' : fixedProvince}.</p>}</div>
       </div></fieldset>
-      {!data.role && <p className="application-help">فارم پُر کرنے کے لیے پہلے اپنا مطلوبہ عہدہ منتخب کریں۔</p>}
+      {!data.role && <p className="application-help">Start by choosing the role you want to apply for.</p>}
       {data.role && <>
-      <fieldset><legend>ذاتی معلومات</legend><div className="application-fields">
-        <div className="application-field"><label htmlFor="apply-name">{labels.name}<span className="application-required">ضروری</span></label><input id="apply-name" name="name" autoComplete="name" maxLength={100} required dir="auto" value={data.name} onChange={change} {...errorProps('name')} />{errorMessage('name')}</div>
-        <div className="application-field"><label htmlFor="apply-phone">{labels.phone}<span className="application-required">ضروری</span></label><input id="apply-phone" name="phone" type="tel" autoComplete="tel" maxLength={25} required dir="ltr" placeholder="03001234567" value={data.phone} onChange={change} {...errorProps('phone')} />{errorMessage('phone')}</div>
-        <div className="application-field"><label htmlFor="apply-cnic">{labels.cnic}<span className="application-required">ضروری</span></label><input id="apply-cnic" name="cnic" inputMode="numeric" autoComplete="off" maxLength={15} required dir="ltr" placeholder="35202-1234567-1" value={data.cnic} onChange={change} {...errorProps('cnic')} />{errorMessage('cnic')}</div>
-        <div className="application-field application-wide"><label htmlFor="apply-address">{labels.address}<span className="application-required">ضروری</span></label><textarea id="apply-address" name="address" autoComplete="street-address" maxLength={500} rows={3} required dir="auto" value={data.address} onChange={change} {...errorProps('address')} />{errorMessage('address')}</div>
+      <fieldset><legend>Personal details</legend><div className="application-fields">
+        <div className="application-field"><label htmlFor="apply-name">{labels.name}<span className="application-required">Required</span></label><input id="apply-name" name="name" autoComplete="name" maxLength={100} required dir="auto" value={data.name} onChange={change} {...errorProps('name')} />{errorMessage('name')}</div>
+        <div className="application-field"><label htmlFor="apply-father_name">{labels.father_name}<span className="application-required">Required</span></label><input id="apply-father_name" name="father_name" autoComplete="off" maxLength={100} required dir="auto" value={data.father_name} onChange={change} {...errorProps('father_name')} />{errorMessage('father_name')}</div>
+        <div className="application-field"><label htmlFor="apply-phone">{labels.phone}<span className="application-required">Required</span></label><input id="apply-phone" name="phone" type="tel" autoComplete="tel" maxLength={25} required dir="ltr" placeholder="03001234567" value={data.phone} onChange={change} {...errorProps('phone')} />{errorMessage('phone')}</div>
+        <div className="application-field"><label htmlFor="apply-cnic">{labels.cnic}<span className="application-required">Required</span></label><input id="apply-cnic" name="cnic" inputMode="numeric" autoComplete="off" maxLength={15} required dir="ltr" placeholder="35202-1234567-1" value={data.cnic} onChange={change} {...errorProps('cnic')} />{errorMessage('cnic')}</div>
+        <div className="application-field application-wide"><label htmlFor="apply-address">{labels.address}<span className="application-required">Required</span></label><textarea id="apply-address" name="address" autoComplete="street-address" maxLength={500} rows={3} required dir="auto" value={data.address} onChange={change} {...errorProps('address')} />{errorMessage('address')}</div>
       </div></fieldset>
-      {(locationLevel !== 'province' || !fixedProvince) && <fieldset><legend>عہدے کا علاقہ</legend>
-        <p className="application-help" id="apply-location-hint">{locationLevel === 'province' ? 'صوبہ یا علاقہ منتخب کریں۔' : locationLevel === 'district' ? 'پہلے صوبہ اور پھر ضلع منتخب کریں۔' : locationLevel === 'tehsil' ? 'پہلے صوبہ، پھر ضلع اور اس کے بعد تحصیل منتخب کریں۔' : 'پہلے صوبہ اور ضلع منتخب کریں، پھر اپنا شہر یا قصبہ درج کریں۔ تحصیل اختیاری ہے۔'}</p>
+      {(locationLevel !== 'province' || !fixedProvince) && <fieldset><legend>Designation area</legend>
+        <p className="application-help" id="apply-location-hint">{locationLevel === 'province' ? 'Choose your province or territory.' : locationLevel === 'district' ? 'Choose your province, then your district.' : locationLevel === 'tehsil' ? 'Choose your province, district and tehsil, in that order.' : 'Choose your province and district, then enter your city or town. Tehsil is optional.'}</p>
         <div className="application-fields">
           {!fixedProvince && locationSelect('province', applicationLocations.map(p => p.name), false, true)}
           {locationLevel !== 'province' && locationSelect('district', province?.districts.map(d => d.name) || [], !province, true)}
           {!['province', 'district'].includes(locationLevel) && locationSelect('tehsil', district?.tehsils || [], !district?.tehsils.length, locationLevel === 'tehsil')}
-          {locationLevel === 'all' && <div className="application-field"><label htmlFor="apply-city">{labels.city}<span className="application-required">ضروری</span></label>
-            <input id="apply-city" name="city" list="apply-city-options" value={data.city} onChange={change} required disabled={!district} maxLength={100} dir="auto" autoComplete="address-level2" placeholder="اپنے شہر یا قصبے کا نام درج کریں" {...errorProps('city', 'apply-city-hint')} />
+          {locationLevel === 'all' && <div className="application-field"><label htmlFor="apply-city">{labels.city}<span className="application-required">Required</span></label>
+            <input id="apply-city" name="city" list="apply-city-options" value={data.city} onChange={change} required disabled={!district} maxLength={100} dir="auto" autoComplete="address-level2" placeholder="Enter your city or town" {...errorProps('city', 'apply-city-hint')} />
             <datalist id="apply-city-options">{district?.cities.map(city => <option key={city} value={city} />)}</datalist>
-            <p className="application-help" id="apply-city-hint">{district?.cities.length ? 'فہرست سے شہر منتخب کریں۔ اگر نام موجود نہیں تو خود درج کریں۔' : 'اپنے شہر یا قصبے کا نام درج کریں۔'}</p>{errorMessage('city')}</div>}
+            <p className="application-help" id="apply-city-hint">{district?.cities.length ? 'Choose a suggestion, or type your town if it is not listed.' : 'Enter your city or town.'}</p>{errorMessage('city')}</div>}
         </div>
-        {locationLevel === 'tehsil' && district && !district.tehsils.length && <p className="application-help">منتخب ضلع کے لیے تحصیل کی فہرست دستیاب نہیں ہے۔</p>}
+        {locationLevel === 'tehsil' && district && !district.tehsils.length && <p className="application-help">No tehsil list is available for this district.</p>}
       </fieldset>}
-      <fieldset><legend>تصویر</legend><div className="application-fields">
-        <div className="application-field application-wide"><label htmlFor="apply-photo">تصویر<span className="application-optional">اختیاری</span></label><p id="apply-photo-hint" className="application-help">JPG، PNG یا WebP تصویر، زیادہ سے زیادہ ۴ ایم بی۔</p><input ref={photoRef} id="apply-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} {...errorProps('photo', 'apply-photo-hint')} />{errorMessage('photo')}
-          {photoPreview && <div className="application-photo"><img src={photoPreview} alt="منتخب تصویر کا پیش منظر" width={96} height={120} /><div><p dir="auto">{photo?.name}</p><button type="button" onClick={removePhoto}><X size={16} />تصویر ہٹائیں</button></div></div>}
+      <fieldset><legend>Portrait photo</legend><div className="application-fields">
+        <div className="application-field application-wide"><label htmlFor="apply-photo">Portrait photo<span className="application-optional">Optional</span></label><p id="apply-photo-hint" className="application-help">JPG, PNG or WebP. Maximum 4 MB.</p><input ref={photoRef} id="apply-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} {...errorProps('photo', 'apply-photo-hint')} />{errorMessage('photo')}
+          {photoPreview && <div className="application-photo"><img src={photoPreview} alt="Selected portrait preview" width={96} height={120} /><div><p dir="auto">{photo?.name}</p><button type="button" onClick={removePhoto}><X size={16} />Remove photo</button></div></div>}
         </div>
       </div></fieldset>
-      {Object.values(errors).some(Boolean) && <p className="application-error" role="alert">براہ کرم درج کردہ معلومات میں نشان زدہ غلطیاں درست کریں۔</p>}
-      <div className="application-actions"><button type="submit" className="news-button">معلومات کا جائزہ لیں<ArrowLeft size={18} /></button><p>یہ قدم درخواست جمع نہیں کرے گا۔</p></div>
+      {Object.values(errors).some(Boolean) && <p className="application-error" role="alert">Please correct the highlighted fields.</p>}
+      <div className="application-actions"><button type="submit" className="news-button">Review your details<ArrowRight size={18} /></button><p>You can check and edit your details before creating an account.</p></div>
       </>}
     </form>
-    {reviewed && <section className="application-review" aria-labelledby="application-review-title"><h2 ref={reviewRef} tabIndex={-1} id="application-review-title">آپ کی معلومات کا جائزہ</h2><p className="application-notice" role="status">{onContinue ? 'اگلے مرحلے میں اکاؤنٹ بنائیں۔ معلومات ابھی جمع نہیں ہوئیں۔' : 'یہ درخواست جمع نہیں ہوئی۔ درخواست جمع کرانے کی سہولت فی الحال دستیاب نہیں ہے۔'}</p><dl>{Object.entries(labels).filter(([key]) => !['province', 'district', 'tehsil', 'city'].includes(key)).map(([key, label]) => <div key={key}><dt>{label}</dt><dd><bdi dir={key === 'phone' || key === 'cnic' ? 'ltr' : 'auto'}>{key === 'designationArea' ? applicationDesignationArea(data, roles) : data[key] || 'درج نہیں کیا گیا'}</bdi></dd></div>)}<div><dt>تصویر</dt><dd dir="auto">{photo?.name || 'منتخب نہیں کی گئی'}</dd></div></dl><div className="application-actions"><button type="button" className="application-edit" onClick={edit}><Pencil size={17} />معلومات میں ترمیم کریں</button><button type="button" className="news-button" disabled={!onContinue} onClick={() => onContinue?.(data, photo)}>اکاؤنٹ بنائیں اور آگے بڑھیں</button></div></section>}
+    {reviewed && <section className="application-review" aria-labelledby="application-review-title"><h2 ref={reviewRef} tabIndex={-1} id="application-review-title">Check your details</h2><p className="application-notice" role="status">{onContinue ? 'Check the spelling of your name and CNIC. Your details have not been submitted yet.' : 'Your application has not been submitted. Applications are currently unavailable.'}</p><dl>{Object.entries(labels).filter(([key]) => !['province', 'district', 'tehsil', 'city'].includes(key)).map(([key, label]) => <div key={key}><dt>{label}</dt><dd><bdi dir={key === 'phone' || key === 'cnic' ? 'ltr' : 'auto'}>{key === 'designationArea' ? applicationDesignationArea(data, roles) : (key === 'role' ? applicationRoleLabel(data[key]) : data[key]) || 'Not provided'}</bdi></dd></div>)}<div><dt>Portrait photo</dt><dd dir="auto">{photo?.name || 'No photo selected'}</dd></div></dl><div className="application-actions"><button type="button" className="application-edit" onClick={edit}><Pencil size={17} />Edit details</button><button type="button" className="news-button" disabled={!onContinue} onClick={() => onContinue?.(data, photo)}>Continue to account</button></div></section>}
   </>;
 }

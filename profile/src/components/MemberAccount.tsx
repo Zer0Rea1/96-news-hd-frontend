@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase, memberRequest } from "../member-api";
-import { type Reporter, credentialStatus } from "../domain";
+import { type Reporter } from "../domain";
 import { Brand, ErrorMessage, formatDate } from "./common";
+import MembershipRenewal from "./MembershipRenewal";
 import ReporterCard from "./ReporterCard";
 import { ProfileContent } from "./Profile";
 
-type Application = { id: string; status: "awaiting_payment" | "pending" | "approved" | "rejected"; rejection_reason: string };
+type Application = { id: string; version: number; renewal_status?: string | null; pending_designation?: { role: string; fee: number } | null; status: "awaiting_payment" | "pending" | "approved" | "rejected"; rejection_reason: string };
 type Member = { reporter: Reporter; membership: { status: string; issue_date: string; expiry_date: string; fee: number; currency: string }; profile_url: string };
 export default function MemberAccount() {
   const [session, setSession] = useState<Session | null>(null);
@@ -54,7 +55,7 @@ export default function MemberAccount() {
       {!supabase && <p className="notice">Member sign-in has not been configured yet.</p>}<p><a href={(import.meta.env.VITE_WEBSITE_ORIGIN || "https://www.96newshd.com") + "/apply"}>Apply for membership</a></p></section>
     : !loaded ? <p role="status">Loading membership…</p> : member ? <>
       <nav className="member-tabs" aria-label="Member account">{[["membership", "Membership"], ["profile", "E-profile"], ["card", "E-card"]].map(([value, label]) => <button className="button secondary" key={value} aria-current={tab === value ? "page" : undefined} onClick={() => setTab(value)}>{label}</button>)}</nav>
-      {tab === "membership" && <section className="member-details"><h1>Your membership</h1><p>{member.reporter.name}</p><dl><div><dt>Status</dt><dd>{credentialStatus(member.reporter)}</dd></div><div><dt>Designation</dt><dd>{member.reporter.designation}</dd></div><div><dt>Designation area</dt><dd>{member.reporter.city}</dd></div><div><dt>Issued</dt><dd>{formatDate(member.reporter.issue_date)}</dd></div><div><dt>Expires</dt><dd>{formatDate(member.reporter.expiry_date)}</dd></div><div><dt>Approved fee</dt><dd>PKR {member.membership.fee.toLocaleString()}</dd></div></dl><p>Membership lasts 30 days from approval. Contact the newsroom to renew an expired membership.</p><a className="button primary" href={member.profile_url}>Open public profile</a></section>}
+      {tab === "membership" && <section className="member-details"><h1>Your membership</h1><p>{member.reporter.name}</p><dl><div><dt>Status</dt><dd>{member.membership.status}</dd></div><div><dt>Designation</dt><dd>{member.reporter.designation}</dd></div><div><dt>Designation area</dt><dd>{member.reporter.city}</dd></div><div><dt>Membership started</dt><dd>{formatDate(member.membership.issue_date)}</dd></div><div><dt>Membership expires</dt><dd>{formatDate(member.membership.expiry_date)}</dd></div><div><dt>Card expires</dt><dd>{formatDate(member.reporter.expiry_date)}</dd></div><div><dt>Approved fee</dt><dd>PKR {member.membership.fee.toLocaleString()}</dd></div></dl><p>Membership lasts 30 days from approval. The card has a separate 1-year expiry. An approved renewal extends membership by 30 days. It does not change your card’s 1-year expiry.</p><a className="button primary" href={member.profile_url}>Open public profile</a>{application && <MembershipRenewal application={application} fee={member.membership.fee} designation={member.reporter.designation} onSubmitted={() => setRefresh(v => v + 1)} />}</section>}
       {tab === "profile" && <ProfileContent reporter={member.reporter} preview />}
       {tab === "card" && <section><h1>Your e-card</h1><ReporterCard reporter={member.reporter} language="en" /></section>}
     </> : <section className="member-details"><h1>{application?.status === "pending" ? "Payment under review" : application?.status === "rejected" ? "Payment rejected" : "Complete your application"}</h1><p>{application?.status === "pending" ? "The newsroom is checking your receipt. Your e-profile and e-card will be available after approval." : application?.rejection_reason || "Finish the application and payment steps on the main website."}</p>{application && <p>Application: {application.id}</p>}<a className="button primary" href={(import.meta.env.VITE_WEBSITE_ORIGIN || "https://www.96newshd.com") + "/apply"}>Application portal</a><button className="button secondary" onClick={() => setRefresh(value => value + 1)}>Check again</button></section>}

@@ -2538,3 +2538,10 @@ tbody tr:hover {
 .member-details .button { margin:12px 12px 12px 0; }
 .member-footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:24px; padding:40px 0 12px; margin-top:40px; border-top:1px solid var(--line); }
 @media(max-width:600px) { .member-page { padding:24px 16px; } .member-details dl > div { grid-template-columns:1fr; gap:8px; } }
+
+.member-renewal { margin-top: 36px; padding-top: 28px; border-top: 1px solid #9ca3ac; }
+.renewal-instructions { white-space: pre-line; overflow-wrap: anywhere; }
+
+.member-renewal .application-review-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 20px; }
+.member-renewal > .button.secondary { margin-bottom: 20px; }
+.member-renewal form > .button { margin-top: 16px; }

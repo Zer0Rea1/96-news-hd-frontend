@@ -51,6 +51,7 @@ import ReporterForm from "./components/ReporterForm";
 import QRCodeDialog from "./components/QRCodeDialog";
 import RenewDialog from "./components/RenewDialog";
 import NfcTools from "./components/NfcTools";
+import Accounts from "./components/Accounts";
 import PaymentSettings from "./components/PaymentSettings";
 import MembershipRoles from "./components/MembershipRoles";
 import Applications from "./components/Applications";
@@ -323,6 +324,7 @@ function Admin({ session }: { session: Session | null }) {
           </NavLink>
           <NavLink to="/admin/payment-settings" onClick={() => setMobileMenu(false)}><ContactlessPayment size={21} />Payment information</NavLink>
           <NavLink to="/admin/membership-roles" onClick={() => setMobileMenu(false)}><IdentificationCard size={21} />Membership roles</NavLink>
+          <NavLink to="/admin/accounts" onClick={() => setMobileMenu(false)}><UsersThree size={21} />Accounts</NavLink>
           <NavLink to="/admin/applications" onClick={() => setMobileMenu(false)}><ContactlessPayment size={21} />Applications</NavLink>
           <NavLink to="/admin/activity" onClick={() => setMobileMenu(false)}>
             <Clock size={21} />
@@ -406,6 +408,7 @@ function Admin({ session }: { session: Session | null }) {
               <Routes>
                 <Route path="payment-settings" element={<PaymentSettings />} />
                 <Route path="membership-roles" element={<MembershipRoles />} />
+                <Route path="accounts" element={<Accounts />} />
                 <Route path="applications" element={<Applications />} />
                 <Route path="news" element={<NewsWorkspace />} />
                 <Route path="tags" element={<NewsTags />} />

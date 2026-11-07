@@ -1,6 +1,6 @@
-import { getFeed, pageNumber } from '../../lib/news';
-import { metadataFor } from '../../lib/seo';
-import NewsListing from '../../components/NewsListing';
+import { getFeed, pageNumber } from '../../../lib/news';
+import { metadataFor } from '../../../lib/seo';
+import NewsListing from '../../../components/NewsListing';
 export async function generateMetadata({ searchParams }) { const query = (await searchParams).q; return metadataFor(typeof query === 'string' && query.trim() ? query.trim() + ' | تلاش' : 'تلاش', '/search', undefined, undefined, true); }
 export default async function SearchPage({ searchParams }) {
   const params = await searchParams; const query = typeof params.q === 'string' ? params.q.trim().slice(0, 100) : ''; const page = pageNumber(params.page);

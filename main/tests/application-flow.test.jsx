@@ -26,17 +26,17 @@ afterEach(async () => { if (root) await act(async () => root.unmount()); root = 
 test('signup verifies email before saving application details, keeps passwords out of the application API and supports resuming', async () => {
   const div = document.createElement('div'); document.body.append(div); root = createRoot(div); await act(async () => root.render(<ApplicationFlow />));
   await input('role', role.name);
-  for (const [name, value] of Object.entries({ name: 'Test applicant', phone: '03001234567', cnic: '35202-1234567-1', address: 'Private address', province: 'Punjab', district: 'Lahore', city: 'Lahore' })) await input(name, value);
-  await submit(); await click('اکاؤنٹ بنائیں اور آگے بڑھیں');
+  for (const [name, value] of Object.entries({ name: 'Test applicant', father_name: 'Test Father', phone: '03001234567', cnic: '35202-1234567-1', address: 'Private address', province: 'Punjab', district: 'Lahore', city: 'Lahore' })) await input(name, value);
+  await submit(); await click('Continue to account');
   await input('member-email', 'applicant@example.test'); await input('member-password', 'password-test-only'); await input('member-confirm', 'different-password'); await submit();
-  expect(signups).toHaveLength(0); expect(document.body.textContent).toContain('دونوں پاس ورڈ');
+  expect(signups).toHaveLength(0); expect(document.body.textContent).toContain('The passwords do not match');
   await input('member-confirm', 'password-test-only'); await submit();
   expect(signups).toHaveLength(1); expect(signups[0]).toEqual({ email: 'applicant@example.test', password: 'password-test-only', options: { emailRedirectTo: 'http://localhost:5173/apply' } });
   expect(requests.some(request => request.options.method === 'POST')).toBe(false);
-  expect(document.body.textContent).toContain('تصدیقی لنک'); expect(document.getElementById('member-password').value).toBe('');
+  expect(document.body.textContent).toContain('confirmation link'); expect(document.getElementById('member-password').value).toBe('');
   await input('member-password', 'password-test-only'); await submit();
   const sent = requests.find(request => request.options.method === 'POST');
   expect(JSON.parse(sent.options.body.get('details'))).toMatchObject({ role_id: role.id, role_version: 1, name: 'Test applicant' });
   expect(sent.options.body.get('details')).not.toMatch(/password|applicant@example/);
-  expect(document.body.textContent).toContain('درخواست محفوظ ہے'); expect(document.body.textContent).toContain('کوئی رقم نہ بھیجیں');
+  expect(document.body.textContent).toContain('Your application is saved'); expect(document.body.textContent).toContain('Do not send any money');
 });

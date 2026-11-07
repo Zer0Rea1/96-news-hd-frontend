@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { getArticle, getFeed, routeSlug } from '../../../lib/news';
-import { articleMetadata, articleSchema, jsonLd, SITE_ORIGIN } from '../../../lib/seo';
-import { postLabel, publishedDate, postPath } from '../../../data/categories';
-import { sanitizeArticle } from '../../../utils/article';
-import NewsImage from '../../../components/NewsImage';
-import LatestNewsSidebar from '../../../components/LatestNewsSidebar';
-import ShareArticle from '../../../components/ShareArticle';
+import { getArticle, getFeed, routeSlug } from '../../../../lib/news';
+import { articleMetadata, articleSchema, jsonLd, SITE_ORIGIN } from '../../../../lib/seo';
+import { postLabel, publishedDate, postPath } from '../../../../data/categories';
+import { sanitizeArticle } from '../../../../utils/article';
+import NewsImage from '../../../../components/NewsImage';
+import LatestNewsSidebar from '../../../../components/LatestNewsSidebar';
+import ShareArticle from '../../../../components/ShareArticle';
 async function articleOr404(slug) { try { return await getArticle(slug); } catch (e) { if (e.status === 404) notFound(); throw e; } }
 export async function generateMetadata({ params }) { const { slug: rawSlug } = await params; const slug = routeSlug(rawSlug); const post = await articleOr404(slug); if (post.slug && slug !== post.slug) permanentRedirect(postPath(post)); return articleMetadata(post); }
 export default async function ArticlePage({ params }) {
