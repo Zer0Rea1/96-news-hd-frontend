@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import ApplicationForm from '../src/components/ApplicationForm';
-import { applicationLocations, applicationPositions, emptyApplication, changeApplication, validateApplication, validateApplicationPhoto } from '../src/lib/application';
+import { applicationLocations, applicationPositions, applicationLocationLevel, applicationDesignationArea, applicationRoleProvinces, emptyApplication, changeApplication, validateApplication, validateApplicationPhoto } from '../src/lib/application';
 
 const valid = { ...emptyApplication, name: 'ٹیسٹ درخواست گزار', phone: '03001234567', cnic: '35202-1234567-1', address: 'ٹیسٹ پتہ', province: 'Punjab', district: 'Lahore', role: applicationPositions[0] };
 const district = applicationLocations.find(p => p.name === valid.province).districts.find(d => d.name === valid.district);
@@ -24,13 +24,13 @@ test('application validation enforces identity, valid location membership, and a
   expect(validateApplication({ ...valid, cnic: '123', phone: 'bad', role: 'invented', name: ' ' })).toMatchObject({ cnic: expect.any(String), phone: expect.any(String), role: expect.any(String), name: expect.any(String) });
   expect(validateApplication({ ...valid, cnic: '3520212345671' })).toEqual({});
   expect(validateApplication({ ...valid, district: 'not a district' })).toHaveProperty('district');
-  expect(validateApplication({ ...valid, tehsil: '', city: '' })).toHaveProperty('tehsil');
+  expect(validateApplication({ ...valid, tehsil: '', city: '' })).toHaveProperty('city');
   expect(validateApplication({ ...valid, tehsil: 'not a tehsil' })).toHaveProperty('tehsil');
-  expect(validateApplication({ ...valid, city: 'not a city' })).toHaveProperty('city');
+  expect(validateApplication({ ...valid, city: 'x'.repeat(121) })).toHaveProperty('city');
 });
 test('location changes reset dependent selections; personal details do not clear the chosen position', () => {
-  expect(changeApplication(valid, 'province', 'Sindh')).toMatchObject({ province: 'Sindh', district: '', tehsil: '', city: '', role: '' });
-  expect(changeApplication(valid, 'district', 'Rawalpindi')).toMatchObject({ district: 'Rawalpindi', tehsil: '', city: '', role: '' });
+  expect(changeApplication(valid, 'province', 'Sindh')).toMatchObject({ province: 'Sindh', district: '', tehsil: '', city: '', role: valid.role });
+  expect(changeApplication(valid, 'district', 'Rawalpindi')).toMatchObject({ district: 'Rawalpindi', tehsil: '', city: '', role: valid.role });
   expect(changeApplication(valid, 'name', 'نیا نام').role).toBe(valid.role);
 });
 test('photo is optional and rejects unsupported or oversized files', () => {
@@ -41,14 +41,145 @@ test('photo is optional and rejects unsupported or oversized files', () => {
 });
 test('review validates without sending, persisting, or claiming to submit the application', async () => {
   const calls = []; globalThis.fetch = async (...args) => { calls.push(args); throw new Error('No API should be called'); };
-  await mount(); await review(); expect(document.querySelector('[role="alert"]')).not.toBeNull(); expect(document.activeElement.name).toBe('name');
-  for (const [name, value] of Object.entries(valid)) await input(name, value);
+  await mount(); await review(); expect(document.getElementById('apply-role-error')).not.toBeNull(); expect(document.activeElement.name).toBe('role');
+  await input('role', valid.role);
+  for (const [name, value] of Object.entries(valid)) if (name !== 'role') await input(name, value);
   await review(); const section = document.querySelector('.application-review'); expect(section).not.toBeNull(); expect(section.textContent).toContain(valid.cnic); expect(section.textContent).toContain('یہ درخواست جمع نہیں ہوئی'); expect(section.querySelector('button:disabled')).not.toBeNull(); expect(document.activeElement.id).toBe('application-review-title'); expect(calls).toHaveLength(0); expect(window.localStorage.length).toBe(0); expect(window.sessionStorage.length).toBe(0);
   await act(async () => section.querySelector('.application-edit').click()); expect(document.querySelector('[name="name"]').value).toBe(valid.name); expect(document.querySelector('form').hidden).toBe(false);
 });
 test('photo preview stays local and object URLs are released on replacement and unmount', async () => {
   let count = 0; const revoked = []; URL.createObjectURL = () => 'blob:photo-' + (++count); URL.revokeObjectURL = url => revoked.push(url);
-  await mount(); const photo = document.querySelector('[name="photo"]');
+  await mount(); await input('role', valid.role); const photo = document.querySelector('[name="photo"]');
   for (const name of ['first.jpg', 'second.jpg']) { Object.defineProperty(photo, 'files', { value: [new window.File(['photo'], name, { type: 'image/jpeg' })], configurable: true }); await act(async () => photo.dispatchEvent(new Event('change', { bubbles: true }))); }
   expect(document.querySelector('.application-photo img').getAttribute('src')).toBe('blob:photo-2'); expect(revoked).toContain('blob:photo-1'); await act(async () => root.unmount()); root = undefined; expect(revoked).toContain('blob:photo-2');
+});
+
+test('designation is first, with details shown only after selecting a role', async () => {
+  await mount(); expect([...document.querySelectorAll('form select, form input, form textarea')].map(el => el.name)).toEqual(['role']);
+  await input('role', valid.role);
+  expect(document.querySelector('[name="province"]')).not.toBeNull(); expect(document.querySelector('[name="district"]')).not.toBeNull(); expect(document.querySelector('[name="city"]')).not.toBeNull();
+  await input('province', 'Punjab'); expect(document.querySelector('[name="role"]').value).toBe(valid.role);
+});
+test.each([
+  ['تحصیل رپورٹر', ['role', 'province', 'district', 'tehsil']],
+  ['ڈسٹرکٹ چیف رپورٹر', ['role', 'province', 'district']],
+])('%s follows the required location hierarchy', async (role, fields) => {
+  await mount(); await input('role', role);
+  expect([...document.querySelectorAll('select')].map(el => el.name)).toEqual(fields);
+  expect(document.querySelector('[name="district"]').disabled).toBe(true);
+  if (fields.includes('tehsil')) expect(document.querySelector('[name="tehsil"]').disabled).toBe(true);
+  for (const name of ['name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  await input('province', valid.province);
+  expect(document.querySelector('[name="district"]').disabled).toBe(false);
+  expect(document.querySelector('[name="district"] option[value="Lahore"]')).not.toBeNull();
+  await input('district', valid.district);
+  if (fields.includes('tehsil')) {
+    expect(document.querySelector('[name="tehsil"]').disabled).toBe(false);
+    await review(); expect(document.querySelector('[name="tehsil"]').getAttribute('aria-invalid')).toBe('true');
+    await input('tehsil', valid.tehsil);
+  }
+  expect(document.querySelector('[name="role"]').value).toBe(role);
+  await review(); const summary = document.querySelector('.application-review'); expect(summary).not.toBeNull();
+  expect(summary.textContent).toContain(fields.includes('tehsil') ? valid.tehsil : valid.district);
+  const headings = [...summary.querySelectorAll('dt')].map(el => el.textContent);
+  expect(headings).toContain('عہدے کا علاقہ');
+  for (const location of ['صوبہ / علاقہ', 'ضلع', 'تحصیل', 'شہر / قصبہ']) expect(headings).not.toContain(location);
+});
+test('role-specific validation requires the correct parent selections and rejects mismatched tehsils', () => {
+  expect(applicationLocationLevel('District reporter')).toBe('district'); expect(applicationLocationLevel('Tahsil reporter')).toBe('tehsil'); expect(applicationLocationLevel('ڈپٹی بیورو چیف')).toBe('all');
+  expect(validateApplication({ ...valid, role: 'ڈسٹرکٹ چیف رپورٹر', tehsil: '', city: '' })).toEqual({});
+  expect(validateApplication({ ...valid, role: 'ڈسٹرکٹ چیف رپورٹر', province: '', district: '' })).toMatchObject({ province: expect.any(String) });
+  expect(validateApplication({ ...valid, role: 'ڈسٹرکٹ چیف رپورٹر', district: '' })).toHaveProperty('district');
+  expect(validateApplication({ ...valid, role: 'تحصیل رپورٹر', tehsil: '', city: valid.city })).toHaveProperty('tehsil');
+  expect(validateApplication({ ...valid, role: 'تحصیل رپورٹر', tehsil: 'not in the district' })).toHaveProperty('tehsil');
+});
+test('role changes clear hidden location values and parent changes clear stale descendants', async () => {
+  expect(changeApplication({ ...valid, city: 'old city' }, 'role', 'ڈسٹرکٹ چیف رپورٹر')).toMatchObject({ province: valid.province, district: valid.district, tehsil: '', city: '' });
+  expect(changeApplication(valid, 'role', 'تحصیل رپورٹر')).toMatchObject({ province: valid.province, district: valid.district, tehsil: valid.tehsil, city: '' });
+  await mount(); await input('role', 'تحصیل رپورٹر'); await input('province', valid.province); await input('district', valid.district); await input('tehsil', valid.tehsil);
+  await input('province', 'Sindh');
+  expect(document.querySelector('[name="district"]').value).toBe(''); expect(document.querySelector('[name="tehsil"]').value).toBe(''); expect(document.querySelector('[name="tehsil"]').disabled).toBe(true);
+  await input('role', 'رپورٹر'); expect([...document.querySelectorAll('[name=province], [name=district], [name=tehsil], [name=city]')].map(el => el.name)).toEqual(['province', 'district', 'tehsil', 'city']);
+});
+
+test.each(['چیف رپورٹر پنجاب', 'انچارج نمائندگان پنجاب'])('%s has Punjab fixed and skips designation area questions', async role => {
+  expect(applicationLocationLevel(role)).toBe('province');
+  expect(applicationRoleProvinces[role]).toBe('Punjab');
+  await mount(); await input('role', role);
+  expect([...document.querySelectorAll('select')].map(el => el.name)).toEqual(['role']);
+  expect([...document.querySelectorAll('legend')].map(el => el.textContent)).not.toContain('عہدے کا علاقہ');
+  for (const name of ['name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  await review(); const summary = document.querySelector('.application-review'); expect(summary).not.toBeNull();
+  expect(summary.textContent).toContain('پنجاب');
+  const headings = [...summary.querySelectorAll('dt')].map(el => el.textContent);
+  for (const hidden of ['ضلع', 'تحصیل', 'شہر / قصبہ']) expect(headings).not.toContain(hidden);
+});
+test('fixed province roles discard stale designation area data and require a fresh area when switching back', async () => {
+  const fixed = changeApplication({ ...valid, province: 'Sindh' }, 'role', 'چیف رپورٹر پنجاب');
+  expect(fixed).toMatchObject({ province: 'Punjab', district: '', tehsil: '', city: '' }); expect(validateApplication(fixed)).toEqual({});
+  expect(validateApplication({ ...fixed, province: 'Sindh' })).toHaveProperty('role');
+  expect(changeApplication(fixed, 'role', 'رپورٹر')).toMatchObject({ province: '', district: '', tehsil: '', city: '' });
+  await mount(); await input('role', 'چیف رپورٹر پنجاب'); await input('role', 'رپورٹر');
+  expect([...document.querySelectorAll('legend')].map(el => el.textContent)).toContain('عہدے کا علاقہ');
+  expect(document.querySelector('[name="province"]').value).toBe(''); expect(document.querySelector('[name="district"]').disabled).toBe(true);
+});
+
+test('Reporter must select a city even when a tehsil is already selected', async () => {
+  await mount(); await input('role', 'رپورٹر');
+  expect(document.querySelector('[name="city"]').disabled).toBe(true);
+  await input('province', valid.province); await input('district', valid.district);
+  const city = document.querySelector('[name="city"]'); expect(city.disabled).toBe(false); expect(city.required).toBe(true);
+  for (const name of ['name', 'phone', 'cnic', 'address', 'tehsil']) await input(name, valid[name]);
+  await review(); expect(document.querySelector('.application-review')).toBeNull(); expect(city.getAttribute('aria-invalid')).toBe('true'); expect(document.activeElement.name).toBe('city');
+  await input('city', valid.city); await review(); expect(document.querySelector('.application-review').textContent).toContain(valid.city);
+});
+test('Reporter can enter a city manually when the selected district has no city list', async () => {
+  const province = applicationLocations.find(p => p.districts.some(d => !d.cities.length));
+  const district = province.districts.find(d => !d.cities.length);
+  const city = 'ٹیسٹ قصبہ';
+  expect(validateApplication({ ...valid, province: province.name, district: district.name, tehsil: '', city })).toEqual({});
+  expect(validateApplication({ ...valid, province: province.name, district: district.name, tehsil: '', city: ' ' })).toHaveProperty('city');
+  expect(validateApplication({ ...valid, province: province.name, district: district.name, tehsil: '', city: 'x'.repeat(121) })).toHaveProperty('city');
+  await mount(); await input('role', 'رپورٹر'); await input('province', province.name); await input('district', district.name);
+  const field = document.querySelector('[name="city"]'); expect(field.tagName).toBe('INPUT'); expect(field.disabled).toBe(false); expect(field.required).toBe(true);
+  for (const name of ['name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  await input('city', city); await review(); expect(document.querySelector('.application-review').textContent).toContain(city);
+});
+
+test('designation area is the final location required by the selected role', () => {
+  expect(applicationDesignationArea(valid)).toBe(valid.city);
+  expect(applicationDesignationArea({ ...valid, role: 'تحصیل رپورٹر' })).toBe(valid.tehsil);
+  expect(applicationDesignationArea({ ...valid, role: 'ڈسٹرکٹ چیف رپورٹر' })).toBe(valid.district);
+  for (const role of Object.keys(applicationRoleProvinces)) expect(applicationDesignationArea({ ...valid, role })).toBe('پنجاب');
+});
+
+test('city suggestions use census localities rather than the copied cross-border entries', () => {
+  const punjab = applicationLocations.find(p => p.name === 'Punjab');
+  expect(punjab.districts.find(d => d.name === 'Faisalabad').cities).toContain('Faisalabad');
+  expect(punjab.districts.find(d => d.name === 'Faisalabad').cities).not.toContain('Taran Taran');
+  expect(punjab.districts.find(d => d.name === 'Lahore').cities).toContain('Lahore');
+  expect(punjab.districts.some(d => d.name === 'Taunsa')).toBe(true);
+  const kp = applicationLocations.find(p => p.name === 'Khyber Pakhtunkhwa');
+  expect(kp.districts.some(d => d.name === 'Taunsa')).toBe(false);
+  expect(kp.districts.map(d => d.name)).toEqual(expect.arrayContaining(['Lower Chitral', 'Upper Chitral']));
+  expect(applicationLocations.find(p => p.name === 'Balochistan').districts.some(d => d.name === 'Surab')).toBe(true);
+});
+test('city suggestions allow unlisted towns without claiming they are verified', async () => {
+  await mount(); await input('role', 'رپورٹر'); await input('province', valid.province); await input('district', valid.district);
+  expect(document.querySelector('[name="city"]').getAttribute('list')).toBe('apply-city-options');
+  expect([...document.querySelectorAll('#apply-city-options option')].map(option => option.value)).toContain('Lahore');
+  const city = 'میرا قصبہ'; expect(validateApplication({ ...valid, city })).toEqual({});
+  for (const name of ['name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  await input('city', city); await review();
+  expect(document.querySelector('.application-review').textContent).toContain(city);
+});
+
+test('admin-managed role levels override role names and support province roles without a fixed area', () => {
+  const roles = [{ name: 'نیا عہدہ', level: 'district', fixed_province: null }];
+  expect(applicationLocationLevel('نیا عہدہ', roles)).toBe('district');
+  expect(validateApplication({ ...valid, role: 'نیا عہدہ', city: '', tehsil: '' }, roles)).toEqual({});
+  expect(applicationDesignationArea({ ...valid, role: 'نیا عہدہ' }, roles)).toBe('Lahore');
+  const provinceRoles = [{ name: 'صوبائی نمائندہ', level: 'province', fixed_province: null }];
+  expect(validateApplication({ ...valid, role: 'صوبائی نمائندہ', district: '', city: '', tehsil: '' }, provinceRoles)).toEqual({});
+  expect(validateApplication({ ...valid, role: 'unavailable' }, roles)).toHaveProperty('role');
 });

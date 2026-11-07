@@ -45,3 +45,11 @@
 .application-review dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 900px) { .application-layout { grid-template-columns: minmax(0, 1fr); gap: 36px; } .application-guide { max-width: 680px; } }
 @media (max-width: 600px) { .application-heading h1 { font-size: 28px; } .application-fields { grid-template-columns: minmax(0, 1fr); gap: 22px; } .application-notice { padding: 15px; } .application-review dl > div { grid-template-columns: minmax(0, 1fr); gap: 6px; } .application-actions { align-items: stretch; flex-direction: column; } .application-actions .news-button { justify-content: center; } }
+
+.application-steps { display:flex; flex-wrap:wrap; gap:12px 24px; padding:0 0 24px; list-style:none; border-bottom:1px solid var(--line); margin-bottom:30px; color:var(--muted); font-size:15px; }
+.application-steps [aria-current] { color:var(--accent); font-weight:700; }
+.application-accounts { overflow-wrap:anywhere; margin-block:24px; line-height:2.4; }
+.application-accounts > div { padding-block:14px; border-bottom:1px solid var(--line); }
+.application-accounts dd { margin:0; }
+
+.application-payment-instructions { white-space:pre-line; overflow-wrap:anywhere; line-height:2.2; margin-block:20px; }

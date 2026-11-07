@@ -1,0 +1,88 @@
+{
+  "censusYear": 2023,
+  "retrieved": "2026-11-06",
+  "coverage": {
+    "Azad Kashmir": {
+      "districtsWithCities": 0,
+      "cityOptions": 0
+    },
+    "Balochistan": {
+      "districtsWithCities": 33,
+      "cityOptions": 62
+    },
+    "Gilgit Baltistan": {
+      "districtsWithCities": 0,
+      "cityOptions": 0
+    },
+    "Islamabad": {
+      "districtsWithCities": 1,
+      "cityOptions": 1
+    },
+    "Khyber Pakhtunkhwa": {
+      "districtsWithCities": 22,
+      "cityOptions": 67
+    },
+    "Punjab": {
+      "districtsWithCities": 36,
+      "cityOptions": 261
+    },
+    "Sindh": {
+      "districtsWithCities": 30,
+      "cityOptions": 208
+    }
+  },
+  "excludedAmbiguousRows": 23,
+  "sources": [
+    {
+      "file": "table_2_punjab_districts.xlsx",
+      "url": "https://www.pbs.gov.pk/wp-content/uploads/2020/07/table_2_punjab_districts.xlsx",
+      "sha256": "e824b1f503fa947f68a9e129624abc0f419a42e35e97d7c8cca56f38fe7566be"
+    },
+    {
+      "file": "table_2_kp_districts.xlsx",
+      "url": "https://www.pbs.gov.pk/wp-content/uploads/2020/07/table_2_kp_districts.xlsx",
+      "sha256": "8157074f9e40bbe64070c9cd6fd221be77a1e7b3df4cbfddb9cac537f383417d"
+    },
+    {
+      "file": "table_2_sindh_districts.xlsx",
+      "url": "https://www.pbs.gov.pk/wp-content/uploads/2020/07/table_2_sindh_districts.xlsx",
+      "sha256": "255601a45b1866f2fdda747e88cac2d51325a587a66c11b0d11fb3602984aed4"
+    },
+    {
+      "file": "table_2_balochistan_districts.xlsx",
+      "url": "https://www.pbs.gov.pk/wp-content/uploads/2020/07/table_2_balochistan_districts.xlsx",
+      "sha256": "32147def0c95450f6296f34f713456eb3236e43a1d3d70e815146d1643f0dabf"
+    },
+    {
+      "file": "table_2_national.xlsx",
+      "url": "https://www.pbs.gov.pk/wp-content/uploads/2020/07/table_2_national.xlsx",
+      "sha256": "f36a8dc0e077ca6a5c3cf232325a35929588e8651b0f6046aaa3c5d7f6ef9f29"
+    },
+    {
+      "file": "table_1_kp_districts.xlsx",
+      "url": "https://www.pbs.gov.pk/wp-content/uploads/2020/07/table_1_kp_districts.xlsx",
+      "sha256": "8c869da97389e7dd4b58ff59b9fc249acab4578197125ce66f028c8a72e4c432"
+    },
+    {
+      "file": "table_1_sindh_districts.xlsx",
+      "url": "https://www.pbs.gov.pk/wp-content/uploads/2020/07/table_1_sindh_districts.xlsx",
+      "sha256": "082e7a735e782ece2380d50f204ee29b1b0222fddbcd772b3d80c073b1757734"
+    },
+    {
+      "file": "table_1_balochistan_districts.xlsx",
+      "url": "https://www.pbs.gov.pk/wp-content/uploads/2020/07/table_1_balochistan_districts.xlsx",
+      "sha256": "318c7182f180b83aa272a9087ed8f62cb3712f85e2f2958c14291ad9a7b797db"
+    },
+    {
+      "file": "table_1_punjab_districts.xlsx",
+      "url": "https://www.pbs.gov.pk/wp-content/uploads/2020/07/table_1_punjab_districts.xlsx",
+      "sha256": "e082a05c5485908a3fba22392ae222db084458842e26704b4193352ed768a074"
+    }
+  ],
+  "notes": [
+    "City suggestions come from PBS Census 2023 urban localities, matched only to unambiguous existing districts.",
+    "Ambiguous boundary matches are excluded, not guessed. Manual city entry remains available.",
+    "Province/district/tehsil hierarchy retains the reference application structure, with verified Taunsa, Chitral, and Surab corrections. It is not an exhaustive current boundary register.",
+    "AJK/GB city coverage is not supplied by these tables. Their copied, unverified city suggestions were removed."
+  ]
+}

@@ -15,6 +15,14 @@
     {
       "source": "/p/:path*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/account",
+      "destination": "/index.html"
     }
   ],
   "headers": [
