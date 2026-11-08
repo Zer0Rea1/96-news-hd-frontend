@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { WhatsappLogo } from "@phosphor-icons/react";
 import type { Session } from "@supabase/supabase-js";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase, memberRequest } from "../member-api";
@@ -59,6 +60,7 @@ export default function MemberAccount() {
       {tab === "profile" && <ProfileContent reporter={member.reporter} preview />}
       {tab === "card" && <section><h1>Your e-card</h1><ReporterCard reporter={member.reporter} language="en" /></section>}
     </> : <section className="member-details"><h1>{application?.status === "pending" ? "Payment under review" : application?.status === "rejected" ? "Payment rejected" : "Complete your application"}</h1><p>{application?.status === "pending" ? "The newsroom is checking your receipt. Your e-profile and e-card will be available after approval." : application?.rejection_reason || "Finish the application and payment steps on the main website."}</p>{application && <p>Application: {application.id}</p>}<a className="button primary" href={(import.meta.env.VITE_WEBSITE_ORIGIN || "https://www.96newshd.com") + "/apply"}>Application portal</a><button className="button secondary" onClick={() => setRefresh(value => value + 1)}>Check again</button></section>}
+    <a className="member-support" href="https://wa.me/923138687435" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp support: 0313-8687435"><WhatsappLogo size={25} aria-hidden="true" /><span>WhatsApp support<small>0313-8687435</small></span></a>
     <footer className="member-footer"><Link to="/login">Member account</Link><span>96 News HD · ہر خبر باوثوق</span></footer>
   </main>;
 }

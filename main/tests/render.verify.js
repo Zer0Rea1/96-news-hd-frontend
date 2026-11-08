@@ -25,6 +25,7 @@ try {
   const search = await get('/search?q=' + encodeURIComponent('پاکستان')); assert.equal(search.status, 200); assert(search.html.includes('content="noindex, follow"')); assert(search.html.includes('پاکستان کی خبر'));
   const apply = await get('/apply'); assert.equal(apply.status, 200); assert(apply.html.includes('Apply for membership')); assert(apply.html.includes('action="/apply"')); assert(apply.html.includes('name="role"')); assert(!apply.html.includes('name="cnic"')); assert(apply.html.includes('Membership application · Beta')); assert(apply.html.includes('https://www.96newshd.com/apply'));
   assert(apply.html.includes('<html lang="en" dir="ltr">')); assert(!apply.html.includes('class="site-footer"')); assert(!apply.html.includes('class="site-header"')); assert(home.html.includes('class="site-footer"'));
+  assert(apply.html.includes('https://wa.me/923138687435')); assert(apply.html.includes('WhatsApp support'));
   const robots = await get('/robots.txt'); assert.equal(robots.status, 200); assert(robots.html.includes('https://www.96newshd.com/sitemap.xml'));
   const sitemap = await get('/sitemap.xml'); assert.equal(sitemap.status, 200); assert(sitemap.html.includes('/news/' + encodeURIComponent(slug))); assert(!sitemap.html.includes('/admin')); assert(sitemap.html.includes('https://www.96newshd.com/apply'));
   const live = await get('/live'); assert.equal(live.status, 200); assert(live.html.includes('فی الحال بند')); assert(!live.html.includes('<video'));

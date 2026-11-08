@@ -3,13 +3,16 @@ import { afterEach, expect, mock, test } from 'bun:test';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 const role = { id: '44444444-4444-4444-8444-444444444444', name: 'رپورٹر', level: 'city', fixed_province: null, fee: 4000, version: 1 };
-let signups = [], requests = [], saved = null;
+let signups = [], requests = [], saved = null, pendingDetails = null, initialSession = null;
 mock.module('../src/lib/member', () => ({ supabase: { auth: {
-  signUp: async input => { signups.push(input); return { data: { session: null }, error: null }; },
+  getSession: async () => ({ data: { session: initialSession } }),
+  onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+  signUp: async input => { signups.push(input); saved = { id: 'test-application', status: 'awaiting_payment', fee: 4000, version: 1, details: pendingDetails }; return { data: { session: null }, error: null }; },
   signInWithPassword: async () => ({ data: { session: { access_token: 'local-test' } }, error: null }),
 } }, memberRequest: async (path, options = {}) => {
   requests.push({ path, options });
   if (path === '/membership/options') return { roles: [role], paymentsEnabled: false, accounts: [] };
+  if (path === '/membership/signup-form') { pendingDetails = JSON.parse(options.body.get('details')); return { token: 'form-ticket', expires_at: '2099-01-01T00:00:00Z' }; }
   if (options.method === 'POST') { saved = { id: 'test-application', status: 'awaiting_payment', fee: 4000, version: 1, details: JSON.parse(options.body.get('details')) }; return saved; }
   return saved;
 } }));
@@ -22,8 +25,8 @@ async function input(name, value) {
 }
 async function submit() { await act(async () => document.querySelector('form:not([hidden])').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))); }
 async function click(text) { const button = [...document.querySelectorAll('button')].find(b => b.textContent === text); expect(button).toBeTruthy(); await act(async () => button.click()); }
-afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; document.body.innerHTML = ''; signups = []; requests = []; saved = null; });
-test('signup verifies email before saving application details, keeps passwords out of the application API and supports resuming', async () => {
+afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; document.body.innerHTML = ''; signups = []; requests = []; saved = null; pendingDetails = null; initialSession = null; });
+test('signup persists the form before Auth, keeps passwords out of the form API and resumes after verification', async () => {
   const div = document.createElement('div'); document.body.append(div); root = createRoot(div); await act(async () => root.render(<ApplicationFlow />));
   await input('role', role.name);
   for (const [name, value] of Object.entries({ name: 'Test applicant', father_name: 'Test Father', phone: '03001234567', cnic: '35202-1234567-1', address: 'Private address', province: 'Punjab', district: 'Lahore', city: 'Lahore' })) await input(name, value);
@@ -31,12 +34,25 @@ test('signup verifies email before saving application details, keeps passwords o
   await input('member-email', 'applicant@example.test'); await input('member-password', 'password-test-only'); await input('member-confirm', 'different-password'); await submit();
   expect(signups).toHaveLength(0); expect(document.body.textContent).toContain('The passwords do not match');
   await input('member-confirm', 'password-test-only'); await submit();
-  expect(signups).toHaveLength(1); expect(signups[0]).toEqual({ email: 'applicant@example.test', password: 'password-test-only', options: { emailRedirectTo: 'http://localhost:5173/apply' } });
-  expect(requests.some(request => request.options.method === 'POST')).toBe(false);
-  expect(document.body.textContent).toContain('confirmation link'); expect(document.getElementById('member-password').value).toBe('');
+  expect(signups).toHaveLength(1); expect(signups[0]).toEqual({ email: 'applicant@example.test', password: 'password-test-only', options: { emailRedirectTo: 'http://localhost:5173/apply', data: { application_token: 'form-ticket' } } });
+  expect(requests.some(request => request.path === '/membership/signup-form' && request.options.method === 'POST')).toBe(true);
+  expect(document.body.textContent).toContain('application form is saved'); expect(document.getElementById('member-password').value).toBe('');
   await input('member-password', 'password-test-only'); await submit();
   const sent = requests.find(request => request.options.method === 'POST');
   expect(JSON.parse(sent.options.body.get('details'))).toMatchObject({ role_id: role.id, role_version: 1, name: 'Test applicant' });
   expect(sent.options.body.get('details')).not.toMatch(/password|applicant@example/);
-  expect(document.body.textContent).toContain('Your application is saved'); expect(document.body.textContent).toContain('Do not send any money');
+  expect(document.body.textContent).toContain('Your application is saved'); expect(document.body.textContent).toContain('Do not send any money'); expect(document.body.textContent).toContain('What’s included'); expect(document.body.textContent).toContain('PKR 4,000');
+});
+
+test('sign-in entry cannot be switched into signup without completing a form', async () => {
+ const div=document.createElement('div');document.body.append(div);root=createRoot(div);await act(async()=>root.render(<ApplicationFlow/>));
+ await click('Already applied? Sign in to continue');
+ expect([...document.querySelectorAll('button')].some(b=>b.textContent==='Create a new account')).toBe(false);
+ await click('Start an application');expect(document.querySelector('[name="role"]')).not.toBeNull();expect(signups).toHaveLength(0);expect(requests.some(r=>r.options.method==='POST')).toBe(false);
+});
+test('verified user returns in a new tab and resumes the server-saved form without a browser draft', async () => {
+ saved={id:'saved-before-verification',status:'awaiting_payment',fee:4000,version:1,details:{name:'Saved applicant',father_name:'Father',role:role.name,designation_area:'Lahore'}};
+ initialSession={user:{email:'applicant@example.test'}};
+ const div=document.createElement('div');document.body.append(div);root=createRoot(div);await act(async()=>root.render(<ApplicationFlow/>));
+ expect(document.body.textContent).toContain('Your application is saved');expect(document.body.textContent).toContain('Do not send any money');expect(signups).toHaveLength(0);expect(requests.some(r=>r.options.method==='POST')).toBe(false);
 });
