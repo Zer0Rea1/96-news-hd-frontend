@@ -5,16 +5,27 @@ import { cleanNews, newsInput, type NewsPost, type NewsTag } from '../news-domai
 import { ErrorMessage } from './common';
 import Dialog from './Dialog';
 
+function countWords(html: string) {
+  const text = html.replace(/<[^>]+>/g, ' ').trim();
+  return text ? text.split(/\s+/).filter(Boolean).length : 0;
+}
+
 function NewsEditor({ post, tags, onClose, onSaved }: { post: NewsPost | null; tags: NewsTag[]; onClose: () => void; onSaved: () => void }) {
   const [title, setTitle] = useState(post?.title || '');
+  const [authorname, setAuthorname] = useState(!post?.authorname || post.authorname === '96 نیوز ایچ ڈی' ? '' : post.authorname);
   const [image, setImage] = useState(post?.thumbnailImage || '');
   const [selected, setSelected] = useState(post?.tags.map(t => t.id) || []);
+  const [wordCount, setWordCount] = useState(() => countWords(post?.article || ''));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [dirty, setDirty] = useState(false);
   const editor = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (editor.current) editor.current.innerHTML = cleanNews(post?.article || ''); }, [post]);
+  useEffect(() => {
+    const cleaned = cleanNews(post?.article || '');
+    if (editor.current) editor.current.innerHTML = cleaned;
+    setWordCount(countWords(cleaned));
+  }, [post]);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('beforeunload', warn);
@@ -30,7 +41,7 @@ function NewsEditor({ post, tags, onClose, onSaved }: { post: NewsPost | null; t
   }
   async function save(status: 'draft' | 'published') {
     setError('');
-    const parsed = newsInput.safeParse({ title, article: editor.current?.innerHTML || '', thumbnailImage: image, tags: selected, status });
+    const parsed = newsInput.safeParse({ title, ...(authorname.trim() ? { authorname: authorname.trim() } : {}), article: editor.current?.innerHTML || '', thumbnailImage: image, tags: selected, status });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message || 'Check the article details.'); return; }
     setBusy(true);
     try {
@@ -39,13 +50,16 @@ function NewsEditor({ post, tags, onClose, onSaved }: { post: NewsPost | null; t
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   // shortcut: native editing commands preserve selection/undo; replace when collaborative editing is needed.
-  function format(command: string, value?: string) { editor.current?.focus(); document.execCommand(command, false, value); setDirty(true); }
+  function format(command: string, value?: string) { editor.current?.focus(); document.execCommand(command, false, value); setWordCount(countWords(editor.current?.innerHTML || '')); setDirty(true); }
   return <Dialog label={post ? 'Edit article' : 'New article'} wide onClose={close}>
     <div className="news-editor"><div className="news-heading"><h2>{post ? 'Edit article' : 'New article'}</h2><button type="button" className="button secondary compact" disabled={busy || uploading} onClick={close}>Close</button></div>
       <fieldset disabled={busy || uploading} className="news-fields">
         <label className="field">Headline<input dir="auto" maxLength={500} value={title} onChange={e => { setTitle(e.target.value); setDirty(true); }} /></label>
+        <label className="field">Author / Reporter<input type="text" dir="auto" maxLength={120} value={authorname} placeholder="96 News Desk" onChange={e => { setAuthorname(e.target.value); setDirty(true); }} /></label>
         <div className="field"><label htmlFor="article-body">Article</label><div className="editor-toolbar" role="toolbar" aria-label="Article formatting">{[['Bold','bold'],['Italic','italic'],['Bullets','insertUnorderedList'],['Numbered list','insertOrderedList'],['Paragraph','formatBlock','p'],['Heading','formatBlock','h2'],['Undo','undo']].map(([label, command, value]) => <button type="button" key={label} onMouseDown={e => e.preventDefault()} onClick={() => format(command!, value)}>{label}</button>)}</div>
-          <div id="article-body" ref={editor} className="article-editor" contentEditable={!busy && !uploading} suppressContentEditableWarning role="textbox" aria-label="Article" aria-multiline="true" dir="auto" onInput={() => setDirty(true)} onPaste={e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); setDirty(true); }} /></div>
+          <div id="article-body" ref={editor} className="article-editor" contentEditable={!busy && !uploading} suppressContentEditableWarning role="textbox" aria-label="Article" aria-multiline="true" dir="auto" onInput={() => { setWordCount(countWords(editor.current?.innerHTML || '')); setDirty(true); }} onPaste={e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); setWordCount(countWords(editor.current?.innerHTML || '')); setDirty(true); }} />
+          <span className="muted">Word count: {wordCount} {wordCount >= 300 ? '· Good depth (300–500+ words)' : '· Aim for 300–500+ words and cite primary sources (e.g., SBP, OGRA, PAHO, Reuters).'}</span>
+        </div>
         <label className="field">Thumbnail<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /><span className="muted">JPG, PNG, or WebP · up to 4 MB</span></label>
         {image && <img className="news-thumbnail" src={image} alt="Article thumbnail" />}
         <fieldset className="tag-choices"><legend>Tags <span className="muted">{selected.length}/10</span></legend>{tags.map(tag => <label key={tag.id}><input type="checkbox" checked={selected.includes(tag.id)} disabled={!selected.includes(tag.id) && selected.length >= 10} onChange={e => { setSelected(e.target.checked ? [...selected, tag.id] : selected.filter(id => id !== tag.id)); setDirty(true); }} /><span dir="auto">{tag.name}</span></label>)}{!tags.length && <p>Create a tag before saving an article.</p>}</fieldset>

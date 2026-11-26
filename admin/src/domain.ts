@@ -102,8 +102,29 @@ export function whatsappUrl(number: string) {
     digits = `92${digits.slice(1)}`;
   return `https://wa.me/${digits}`;
 }
+const FULL_UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SHORT_UUID = /^[0-9a-z]{25}$/i;
+export function encodeUuidShort(id: string) {
+  if (!FULL_UUID.test(id)) return id;
+  return BigInt(`0x${id.replace(/-/g, "")}`)
+    .toString(36)
+    .toUpperCase()
+    .padStart(25, "0");
+}
+export function decodeUuidShort(raw: string) {
+  if (!SHORT_UUID.test(raw)) return raw;
+  let value = 0n;
+  for (const ch of raw.toLowerCase()) value = value * 36n + BigInt(parseInt(ch, 36));
+  if (value >> 128n) return raw;
+  const hex = value.toString(16).padStart(32, "0");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 export function profileUrl(id: string) {
   return `${PROFILE_ORIGIN}/p/${id}`;
+}
+export function qrProfileUrl(id: string) {
+  return `${PROFILE_ORIGIN}/P/${encodeUuidShort(id)}`.toUpperCase();
 }
 export const statusLabels = {
   active: "Active",

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { postLabel, postPath, publishedDate } from '../data/categories';
+import { articleAuthor } from '../lib/seo';
 import { articleText } from '../utils/article';
 
 export { default as NewsImage } from './NewsImage';
@@ -11,7 +12,7 @@ export default function NewsCard({ post, variant = 'standard', excerpt = false, 
       <Link href={postPath(post)} className="story-link">
         <NewsImage post={post} priority={priority} />
         <div className="story-copy">
-          <div className="story-meta"><span>{postLabel(post)}</span><time>{publishedDate(post.dateandtime)}</time></div>
+          <div className="story-meta"><span>{postLabel(post)}</span><span className="story-author" dir="auto">{articleAuthor(post)}</span><time>{publishedDate(post.dateandtime)}</time></div>
           <h2>{post.title.trim()}</h2>
           {excerpt && <p className="story-excerpt">{articleText(post.article, variant === 'lead' ? 180 : 120)}</p>}
         </div>

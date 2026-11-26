@@ -4,7 +4,7 @@ import { categories, postPath } from '../data/categories';
 export const dynamic = 'force-dynamic';
 export default async function sitemap() {
   const tags = await getTags();
-  const entries = [{ url: SITE_ORIGIN + '/' }, { url: SITE_ORIGIN + '/privacy-policy' }, { url: SITE_ORIGIN + '/apply' }, ...categories.map(category => ({ url: SITE_ORIGIN + '/page/' + category.slug })), ...tags.map(tag => ({ url: SITE_ORIGIN + '/tag/' + encodeURIComponent(tag.slug) }))];
+  const entries = [{ url: SITE_ORIGIN + '/' }, { url: SITE_ORIGIN + '/about' }, { url: SITE_ORIGIN + '/contact' }, { url: SITE_ORIGIN + '/privacy-policy' }, { url: SITE_ORIGIN + '/terms' }, { url: SITE_ORIGIN + '/disclaimer' }, { url: SITE_ORIGIN + '/apply' }, ...categories.map(category => ({ url: SITE_ORIGIN + '/page/' + category.slug })), ...tags.map(tag => ({ url: SITE_ORIGIN + '/tag/' + encodeURIComponent(tag.slug) }))];
   let skip = 0;
   while (true) {
     const { posts, totalCount } = await getFeed(skip, 100);

@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, Search, X } from 'lucide-react';
+import { Menu, Search, Smartphone, X } from 'lucide-react';
 import { categories } from '../data/categories';
 import brand from '../assets/96news.jpg';
 
@@ -14,7 +14,13 @@ export default function Header({ date }) {
     <header className="site-header">
       <div className="utility-bar"><div className="news-container utility-content">
         <time>{date}</time>
-        <a href="/apply" aria-current={pathname === '/apply' ? 'page' : undefined}>درخواست دیں</a>
+        <div className="utility-links">
+          <a href="https://play.google.com/store/apps/details?id=com.ranareal.x96newshdapp&hl=ur" target="_blank" rel="noopener noreferrer" className="app-utility-link">
+            <Smartphone size={15} />
+            <span>ایپ ڈاؤن لوڈ کریں</span>
+          </a>
+          <a href="/apply" aria-current={pathname === '/apply' ? 'page' : undefined}>درخواست دیں</a>
+        </div>
       </div></div>
       <div className="news-container masthead">
         <button type="button" className="icon-button mobile-menu-button" aria-label="مینو کھولیں"
@@ -43,6 +49,10 @@ export default function Header({ date }) {
       <nav aria-label="موبائل مینو">
         <Link href="/" onClick={closeMenu}>صفحہ اول</Link>
         <a href="/apply" className={pathname === '/apply' ? 'active' : undefined} onClick={closeMenu}>درخواست دیں</a>
+        <a href="https://play.google.com/store/apps/details?id=com.ranareal.x96newshdapp&hl=ur" target="_blank" rel="noopener noreferrer" className="mobile-app-link" onClick={closeMenu}>
+          <Smartphone size={20} />
+          <span>اینڈرائیڈ ایپ ڈاؤن لوڈ کریں</span>
+        </a>
         {categories.map(item => <Link key={item.slug} className={pathname === `/page/${item.slug}` ? 'active' : undefined} href={`/page/${item.slug}`} onClick={closeMenu}>{item.label}</Link>)}
       </nav>
     </dialog>

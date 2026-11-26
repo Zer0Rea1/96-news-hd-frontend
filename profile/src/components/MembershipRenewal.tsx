@@ -3,8 +3,8 @@ import { memberRequest } from "../member-api";
 import { ErrorMessage } from "./common";
 type Role = { id: string; name: string; fee: number; version: number };
 type Options = { roles: Role[]; paymentsEnabled: boolean; instructions: string; accounts: { name: string; number: string; title: string }[] };
-export default function MembershipRenewal({ application, fee, designation, onSubmitted }: {
-  application: { version: number; renewal_status?: string | null; rejection_reason: string; pending_designation?: { role: string; fee: number } | null }; fee: number; designation: string; onSubmitted: () => void;
+export default function MembershipRenewal({ application, fee = 1000, designation, onSubmitted }: {
+  application: { version: number; renewal_status?: string | null; rejection_reason: string; pending_designation?: { role: string; fee: number } | null }; fee?: number; designation: string; onSubmitted: () => void;
 }) {
   const [open, setOpen] = useState(application.renewal_status === "rejected" || !!application.pending_designation);
   const [changing, setChanging] = useState(false); const [roleId, setRoleId] = useState("");

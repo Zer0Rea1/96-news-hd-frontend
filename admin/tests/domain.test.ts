@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { QRCodeSVG } from "qrcode.react";
 import {
   reporterSchema,
   renewalSchema,
@@ -7,6 +10,9 @@ import {
   publicReporter,
   whatsappUrl,
   profileUrl,
+  encodeUuidShort,
+  decodeUuidShort,
+  qrProfileUrl,
 } from "../src/domain";
 import { reporterFixtures } from "./fixtures";
 const row = reporterFixtures[0]!;
@@ -122,6 +128,20 @@ describe("public profile data", () => {
     expect(profileUrl(id)).toBe(
       `https://profile.96newshd.com/p/${id}`,
     ));
+  test("compact alphanumeric QR URL round-trips UUIDs into Version 3 print grids", () => {
+    for (const uuid of [
+      "00000000-0000-0000-0000-000000000000",
+      id,
+      "ffffffff-ffff-ffff-ffff-ffffffffffff",
+    ]) {
+      expect(decodeUuidShort(encodeUuidShort(uuid))).toBe(uuid);
+    }
+    expect(decodeUuidShort("ZZZZZZZZZZZZZZZZZZZZZZZZZ")).toBe("ZZZZZZZZZZZZZZZZZZZZZZZZZ");
+    const compact = qrProfileUrl(id);
+    expect(compact).toMatch(/^HTTPS:\/\/PROFILE\.96NEWSHD\.COM\/P\/[0-9A-Z]{25}$/);
+    const svg = renderToStaticMarkup(createElement(QRCodeSVG, { value: compact, level: "M", marginSize: 1 }));
+    expect(svg).toContain('viewBox="0 0 31 31"');
+  });
 });
 
 test("admin, preview and localhost origins cannot change a printed profile link", () => {

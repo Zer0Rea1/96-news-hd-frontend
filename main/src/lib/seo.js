@@ -20,14 +20,19 @@ export function articleMetadata(post) {
   metadata.openGraph.tags = post.tags?.map(tag => tag.name) || [];
   return metadata;
 }
+export function articleAuthor(post) {
+  const raw = typeof post?.authorname === 'string' ? post.authorname.trim() : '';
+  return !raw || raw === '96 نیوز ایچ ڈی' ? '96 News Desk' : raw;
+}
 export function articleSchema(post) {
   const url = SITE_ORIGIN + '/news/' + encodeURIComponent(post.slug || post._id);
+  const author = articleAuthor(post);
   return {
     '@context': 'https://schema.org', '@type': 'NewsArticle', headline: post.title.trim(), description: articleText(post.article, 160),
     mainEntityOfPage: url, url, inLanguage: 'ur-PK',
     ...(post.thumbnailImage?.startsWith('https://') ? { image: [post.thumbnailImage] } : {}),
     ...(post.dateandtime && !Number.isNaN(Date.parse(post.dateandtime)) ? { datePublished: new Date(post.dateandtime).toISOString() } : {}),
-    author: { '@type': 'Organization', name: post.authorname || '96 News HD', url: SITE_ORIGIN },
+    author: { '@type': author === '96 News Desk' ? 'Organization' : 'Person', name: author, url: SITE_ORIGIN },
     publisher: { '@type': 'Organization', name: '96 News HD', url: SITE_ORIGIN, logo: { '@type': 'ImageObject', url: SITE_ORIGIN + '/96news.jpg' } },
   };
 }

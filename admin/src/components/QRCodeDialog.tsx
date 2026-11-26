@@ -7,7 +7,7 @@ import {
   Check,
   ArrowUpRight,
 } from "@phosphor-icons/react";
-import { profileUrl, type Reporter } from "../domain";
+import { profileUrl, qrProfileUrl, type Reporter } from "../domain";
 import { Status, ErrorMessage } from "./common";
 export default function QRCodeDialog({
   reporter,
@@ -20,6 +20,7 @@ export default function QRCodeDialog({
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const url = profileUrl(reporter.id);
+  const qrValue = qrProfileUrl(reporter.id);
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
@@ -62,10 +63,10 @@ export default function QRCodeDialog({
       </div>
       <div className="qr-export" ref={qr}>
         <QRCodeCanvas
-          value={url}
+          value={qrValue}
           size={1024}
           level="M"
-          marginSize={4}
+          marginSize={2}
           role="img"
           aria-label={`Profile QR code for ${reporter.name}`}
         />

@@ -1,103 +1,152 @@
-import React from 'react';
+export default function PrivacyPolicy() {
+  return (
+    <div className="legal-page news-container" dir="ltr" lang="en">
+      <article className="legal-card">
+        <p className="legal-kicker">96 News HD · Official Policy</p>
+        <h1>Privacy Policy</h1>
+        <p className="legal-updated">Last updated: November 26, 2026 · Website: https://www.96newshd.com · App: 96 News HD</p>
 
-const PrivacyPolicy = () => {
-    return (
-        <div className="bg-gray-50 min-h-screen py-12 px-4 sm:px-6 lg:px-8 font-sans" dir="ltr">
-            <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-sm p-8 sm:p-12">
-                <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-8 border-b pb-4">
-                    Privacy Policy
-                </h1>
+        <div className="legal-body">
+          <section>
+            <p>
+              This Privacy Policy describes how <strong>96 News HD Pakistan LIMITED</strong> (&ldquo;96 News HD&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;)
+              collects, uses, and protects information when you visit our website{' '}
+              <a href="https://www.96newshd.com">https://www.96newshd.com</a> or use the official{' '}
+              <a href="https://play.google.com/store/apps/details?id=com.ranareal.x96newshdapp&hl=ur" target="_blank" rel="noopener noreferrer">
+                96 News HD mobile application
+              </a>{' '}
+              (<code>com.ranareal.x96newshdapp</code>).
+            </p>
+          </section>
 
-                <div className="space-y-8 text-gray-600 leading-relaxed">
-                    <section>
-                        <p>
-                            Welcome to 96 News HD. We are committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information when you use our mobile application. Please read this policy carefully.
-                        </p>
-                    </section>
+          <section>
+            <h2>1. Information We Collect</h2>
+            <ul>
+              <li>
+                <strong>Usage &amp; Technical Data:</strong> Standard server logs, analytics, and diagnostic data across our
+                website and mobile app—such as IP address, browser or device type, OS version, referring page origin,
+                pages or articles viewed, crash/error telemetry, and timestamps.
+              </li>
+              <li>
+                <strong>Information You Voluntarily Provide:</strong> Details you submit directly through our forms or portals—such as
+                your name, father&apos;s name, CNIC, phone number, email address, city/designation details, portrait photo,
+                or inquiry messages on <a href="/apply">/apply</a>, <a href="/contact">/contact</a>, or reporter portals inside
+                the website and app.
+              </li>
+              <li>
+                <strong>Cookies, Tokens &amp; Local Storage:</strong> Essential session cookies, authentication tokens (including
+                secure device storage in the mobile app), and third-party analytics/advertising cookies described below.
+              </li>
+            </ul>
+          </section>
 
-                    <section>
-                        <h2 className="text-2xl font-semibold text-gray-800 mb-4">1. Information We Collect</h2>
-                        <p>
-                            we do not collect data in any way ,
-                        </p>
-                    </section>
+          <section>
+            <h2>2. Google Analytics</h2>
+            <p>
+              We use <strong>Google Analytics</strong> (measurement ID <code>G-SNHV9NGGTB</code>) on public news and
+              editorial pages to understand aggregate readership and site reliability. Google Analytics uses cookies and
+              collects page-path metrics; sensitive applicant/account routes (such as <code>/apply</code> and account
+              portals) and URL query strings are excluded from Google Analytics tracking.
+            </p>
+            <p>
+              You can opt out of Google Analytics tracking across websites by installing the{' '}
+              <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">
+                Google Analytics Opt-Out Browser Add-on
+              </a>
+              .
+            </p>
+          </section>
 
-                    <section>
-                        <h2 className="text-2xl font-semibold text-gray-800 mb-4">2. How We Use Your Information</h2>
-                        <ul className="list-disc pl-6 space-y-2">
-                            <li>To provide and improve the 96 News HD app and its features.</li>
-                            <li>To deliver live news broadcasts and the latest news articles.</li>
-                            <li>To send breaking news notifications (only with your permission).</li>
-                            <li>To analyze app usage and fix technical issues.</li>
-                            <li>To personalize your news experience based on your interests.</li>
-                        </ul>
-                    </section>
+          <section>
+            <h2>3. Google AdSense &amp; DoubleClick DART Cookies</h2>
+            <p>
+              We use <strong>Google AdSense</strong> to display advertisements on our website. Third-party vendors,
+              including Google, use cookies (including the <strong>DoubleClick DART cookie</strong>) to serve ads based on
+              your prior visits to <strong>96newshd.com</strong> or other websites across the internet.
+            </p>
+            <p>
+              Google&apos;s use of advertising cookies enables it and its partners to serve personalized ads to visitors based on
+              their visits to our site and/or other sites on the internet.
+            </p>
+            <ul>
+              <li>
+                <strong>Opt Out of Personalized Advertising:</strong> You may opt out of personalized advertising at any
+                time by visiting{' '}
+                <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">
+                  Google Ads Settings
+                </a>
+                .
+              </li>
+              <li>
+                <strong>Third-Party Vendor Opt-Out:</strong> You can also opt out of third-party vendors&apos; use of cookies
+                for personalized advertising by visiting{' '}
+                <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener noreferrer">
+                  www.aboutads.info / NAI Opt-Out
+                </a>
+                , or review{' '}
+                <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">
+                  How Google uses information from sites or apps that use our services
+                </a>
+                .
+              </li>
+              <li>
+                <strong>Browser Controls:</strong> You can disable or clear cookies anytime through your browser settings.
+              </li>
+            </ul>
+          </section>
 
-                    <section>
-                        <h2 className="text-2xl font-semibold text-gray-800 mb-4">3. Sharing of Information</h2>
-                        <p className="mb-4">
-                            We do not sell or rent your personal information to third parties. We may share your data only in the following situations:
-                        </p>
-                        <ul className="list-disc pl-6 space-y-2">
-                            <li>With trusted service providers who assist in app operations (e.g., analytics, hosting).</li>
-                            <li>When required by law or to protect the rights and safety of our users.</li>
-                            <li>In the event of a merger or acquisition of our organization.</li>
-                        </ul>
-                    </section>
+          <section>
+            <h2>4. How We Use &amp; Share Information</h2>
+            <ul>
+              <li>To publish news coverage, operate live streams, and improve website reliability and security.</li>
+              <li>To respond to reader inquiries, news tips, and correction requests submitted to our newsroom.</li>
+              <li>To review and verify press/reporter membership applications and manage accredited credentials.</li>
+              <li>
+                We do <strong>not</strong> sell your personal information. Data is shared only with essential service
+                providers (hosting, authentication, image storage, analytics/ads) or when required by law.
+              </li>
+            </ul>
+          </section>
 
-                    <section>
-                        <h2 className="text-2xl font-semibold text-gray-800 mb-4">4. Data Security</h2>
-                        <p>
-                            We use industry-standard security measures to protect your information from unauthorized access, disclosure, or loss. However, no method of transmission over the internet is 100% secure, and we cannot guarantee absolute security.
-                        </p>
-                    </section>
+          <section>
+            <h2>5. Data Security &amp; Retention</h2>
+            <p>
+              We apply HTTPS encryption, strict access controls, and server-side validation to safeguard stored
+              records. No internet transmission is 100% immune from risk, so please contact us immediately if you
+              believe your account has been compromised.
+            </p>
+          </section>
 
-                    <section>
-                        <h2 className="text-2xl font-semibold text-gray-800 mb-4">5. Third-Party Links & Services</h2>
-                        <p>
-                            Our app may contain links to third-party websites or services. We are not responsible for the privacy practices of those third parties. We encourage you to review their privacy policies before providing any personal information.
-                        </p>
-                    </section>
+          <section>
+            <h2>6. Children&apos;s Privacy</h2>
+            <p>
+              <strong>96newshd.com</strong> is not directed to children under the age of 13, and we do not knowingly collect
+              personal information from children. If you believe a child has submitted personal data, contact us and we
+              will remove it promptly.
+            </p>
+          </section>
 
-                    <section>
-                        <h2 className="text-2xl font-semibold text-gray-800 mb-4">6. Children's Privacy</h2>
-                        <p>
-                            96 News HD is not directed at children under the age of 13. We do not knowingly collect personal information from children. If we become aware that a child has provided us with personal data, we will delete it immediately.
-                        </p>
-                    </section>
+          <section>
+            <h2>7. Your Rights, Device Controls &amp; Policy Updates</h2>
+            <p>
+              You may request access, correction, or deletion of personal data you submitted to us, manage cookies through
+              your browser settings, or disable app notifications and permissions at any time from your mobile device settings.
+              We may update this policy as our website or mobile app evolves; changes take effect upon posting on this page
+              with an updated date.
+            </p>
+          </section>
 
-                    <section>
-                        <h2 className="text-2xl font-semibold text-gray-800 mb-4">7. Your Rights</h2>
-                        <p className="mb-4">You have the right to:</p>
-                        <ul className="list-disc pl-6 space-y-2">
-                            <li>Access the personal data we hold about you.</li>
-                            <li>Request correction or deletion of your data.</li>
-                            <li>Opt out of push notifications at any time through your device settings.</li>
-                            <li>Withdraw location permission through your device settings at any time.</li>
-                        </ul>
-                    </section>
-
-                    <section>
-                        <h2 className="text-2xl font-semibold text-gray-800 mb-4">8. Changes to This Policy</h2>
-                        <p>
-                            We may update this Privacy Policy from time to time. Any changes will be posted within the app and the effective date will be updated. Your continued use of the app after changes are made means you accept the updated policy.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="text-2xl font-semibold text-gray-800 mb-4">9. Contact Us</h2>
-                        <p className="mb-2">
-                            If you have any questions or concerns about this Privacy Policy, please contact us:
-                        </p>
-                        <ul className="space-y-1">
-                            <li><strong>App Name:</strong> 96 News HD</li>
-                            <li><strong>Email:</strong> azcodez@gmail.com</li>
-                        </ul>
-                    </section>
-                </div>
-            </div>
+          <section>
+            <h2>8. Contact Us</h2>
+            <ul>
+              <li><strong>Organization:</strong> 96 News HD Pakistan LIMITED (www.96newshd.com · 96 News HD App)</li>
+              <li><strong>Chief Executive Officer (CEO):</strong> Rana Manzoor Ahmad Farooqi</li>
+              <li><strong>Editorial &amp; Privacy Email:</strong> <a href="mailto:azcodez9@gmail.com">azcodez9@gmail.com</a></li>
+              <li><strong>Phone / Office Desk:</strong> <a href="tel:+923008687435">0300-8687435</a> · <strong>WhatsApp:</strong> <a href="https://wa.me/923138687435" target="_blank" rel="noopener noreferrer">0313-8687435</a></li>
+            </ul>
+          </section>
         </div>
-    );
-};
-
-export default PrivacyPolicy;
+      </article>
+    </div>
+  );
+}

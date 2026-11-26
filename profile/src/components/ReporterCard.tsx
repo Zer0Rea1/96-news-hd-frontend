@@ -1,6 +1,6 @@
 import { QRCodeSVG } from "qrcode.react";
 import { User } from "@phosphor-icons/react";
-import { credentialStatus, profileUrl, type PublicReporter } from "../domain";
+import { credentialStatus, profileUrl, qrProfileUrl, type PublicReporter } from "../domain";
 import { profileText, type ProfileLanguage } from "../profile-language";
 
 export default function ReporterCard({ reporter, language }: {
@@ -11,6 +11,7 @@ export default function ReporterCard({ reporter, language }: {
   const status = credentialStatus(reporter);
   const serial = reporter.serial_number || "—";
   const url = profileUrl(reporter.id);
+  const qrValue = qrProfileUrl(reporter.id);
   return (
     <section className="reporter-card-section" aria-label={t.pressCard}>
       <h2>{t.pressCard}</h2>
@@ -39,10 +40,10 @@ export default function ReporterCard({ reporter, language }: {
           <span className="press-card-serial" title={serial}>{serial}</span>
           <a className="press-card-qr" href={url} aria-label={t.cardQr}>
             <QRCodeSVG
-            value={url}
+            value={qrValue}
             size={256}
             level="M"
-            marginSize={4}
+            marginSize={1}
             role="img"
             aria-label={t.cardQr}
             />

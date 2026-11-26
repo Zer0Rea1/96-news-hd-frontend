@@ -32,7 +32,7 @@ const fields: {
   type?: string;
 }[] = [
   { name: "name", label: "Full name", placeholder: "e.g. Ahmed Raza" },
-  { name: "serial_number", label: "Serial number", placeholder: "Assigned automatically when saved" },
+  { name: "serial_number", label: "Serial number", placeholder: "Leave blank to assign automatically" },
   {
     name: "father_name",
     label: "Father’s name",
@@ -200,7 +200,6 @@ export default function ReporterForm({
                 id={field.name}
                 name={field.name}
                 type={field.type || "text"}
-                readOnly={field.name === "serial_number"}
                 placeholder={field.placeholder}
                 value={String(form[field.name])}
                 aria-invalid={Boolean(errors[field.name])}

@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { sanitizeArticle, articleText } from '../src/utils/article';
 import { matchesCategory, postPath, publishedDate } from '../src/data/categories';
-import { articleMetadata, articleSchema, jsonLd, metadataFor, SITE_ORIGIN } from '../src/lib/seo';
+import { articleAuthor, articleMetadata, articleSchema, jsonLd, metadataFor, SITE_ORIGIN } from '../src/lib/seo';
 import { getFeed, getArticle, pageNumber, routeSlug } from '../src/lib/news';
 import sitemap from '../src/app/sitemap';
 import robots from '../src/app/robots';
@@ -26,6 +26,25 @@ test('sitemap includes all pages of published articles, not private routes', asy
   const result = await sitemap(); expect(seen).toEqual([0, 100]); expect(result.filter(row => row.url.includes('/news/'))).toHaveLength(101); expect(result.some(row => /\/admin|\/search|\/live/.test(row.url))).toBe(false); expect(result.some(row => row.url.endsWith('/tag/pakistan'))).toBe(true);
 });
 test('sitemap failure never publishes a misleading partial article list', async () => { globalThis.fetch = async url => new URL(url).pathname === '/api/tags' ? Response.json({ tags: [] }) : Response.json({ posts: [], totalCount: 10 }); await expect(sitemap()).rejects.toThrow('partial sitemap'); });
-test('robots advertises canonical sitemap and excludes private and duplicate search URLs', () => { const result = robots(); expect(result.sitemap).toBe(SITE_ORIGIN + '/sitemap.xml'); expect(result.rules.disallow).toContain('/admin'); expect(result.rules.disallow).toContain('/search'); });
+test('robots advertises canonical sitemap and excludes private and duplicate search URLs', () => {
+  const result = robots();
+  const rules = Array.isArray(result.rules) ? result.rules : [result.rules];
+  const wildcard = rules.find(rule => rule.userAgent === '*');
+  const googlebot = rules.find(rule => rule.userAgent === 'Googlebot');
+  const adsense = rules.find(rule => rule.userAgent === 'Mediapartners-Google');
+  expect(result.sitemap).toBe(SITE_ORIGIN + '/sitemap.xml');
+  expect(wildcard.disallow).toContain('/admin');
+  expect(wildcard.disallow).toContain('/search');
+  expect(googlebot.allow).toContain('/news/');
+  expect(adsense.allow).toBe('/');
+});
 
 test('route values are decoded once for both encoded page params and decoded metadata params', () => { expect(routeSlug(encodeURIComponent(post.slug))).toBe(post.slug); expect(routeSlug(post.slug)).toBe(post.slug); expect(routeSlug('%bad')).toBe('%bad'); });
+
+test('articleAuthor normalizes blank or legacy desk names and updates schema author type', () => {
+  expect(articleAuthor({ ...post, authorname: '' })).toBe('96 News Desk');
+  expect(articleAuthor({ ...post, authorname: '96 نیوز ایچ ڈی' })).toBe('96 News Desk');
+  expect(articleAuthor({ ...post, authorname: 'Rana Manzoor' })).toBe('Rana Manzoor');
+  expect(articleSchema({ ...post, authorname: '96 نیوز ایچ ڈی' }).author).toEqual({ '@type': 'Organization', name: '96 News Desk', url: SITE_ORIGIN });
+  expect(articleSchema({ ...post, authorname: 'Rana Manzoor' }).author).toEqual({ '@type': 'Person', name: 'Rana Manzoor', url: SITE_ORIGIN });
+});

@@ -3,12 +3,14 @@ import { afterEach, expect, mock, test } from 'bun:test';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 const role = { id: '44444444-4444-4444-8444-444444444444', name: 'رپورٹر', level: 'city', fixed_province: null, fee: 4000, version: 1 };
-let signups = [], requests = [], saved = null, pendingDetails = null, initialSession = null;
+let signups = [], requests = [], saved = null, pendingDetails = null, initialSession = null, oauthCalls = [], resendCalls = [], signInError = null;
 mock.module('../src/lib/member', () => ({ supabase: { auth: {
   getSession: async () => ({ data: { session: initialSession } }),
   onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+  signInWithOAuth: async input => { oauthCalls.push(input); return { error: null }; },
+  resend: async input => { resendCalls.push(input); return { error: null }; },
   signUp: async input => { signups.push(input); saved = { id: 'test-application', status: 'awaiting_payment', fee: 4000, version: 1, details: pendingDetails }; return { data: { session: null }, error: null }; },
-  signInWithPassword: async () => ({ data: { session: { access_token: 'local-test' } }, error: null }),
+  signInWithPassword: async () => signInError ? { data: { session: null }, error: { message: signInError } } : { data: { session: { access_token: 'local-test' } }, error: null },
 } }, memberRequest: async (path, options = {}) => {
   requests.push({ path, options });
   if (path === '/membership/options') return { roles: [role], paymentsEnabled: false, accounts: [] };
@@ -25,7 +27,7 @@ async function input(name, value) {
 }
 async function submit() { await act(async () => document.querySelector('form:not([hidden])').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))); }
 async function click(text) { const button = [...document.querySelectorAll('button')].find(b => b.textContent === text); expect(button).toBeTruthy(); await act(async () => button.click()); }
-afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; document.body.innerHTML = ''; signups = []; requests = []; saved = null; pendingDetails = null; initialSession = null; });
+afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; document.body.innerHTML = ''; window.sessionStorage.clear(); signups = []; requests = []; saved = null; pendingDetails = null; initialSession = null; oauthCalls = []; resendCalls = []; signInError = null; });
 test('signup persists the form before Auth, keeps passwords out of the form API and resumes after verification', async () => {
   const div = document.createElement('div'); document.body.append(div); root = createRoot(div); await act(async () => root.render(<ApplicationFlow />));
   await input('role', role.name);
@@ -55,4 +57,27 @@ test('verified user returns in a new tab and resumes the server-saved form witho
  initialSession={user:{email:'applicant@example.test'}};
  const div=document.createElement('div');document.body.append(div);root=createRoot(div);await act(async()=>root.render(<ApplicationFlow/>));
  expect(document.body.textContent).toContain('Your application is saved');expect(document.body.textContent).toContain('Do not send any money');expect(signups).toHaveLength(0);expect(requests.some(r=>r.options.method==='POST')).toBe(false);
+});
+test('Google sign-in saves draft and restores step 2 if user returns without signing in', async () => {
+ const div = document.createElement('div'); document.body.append(div); root = createRoot(div); await act(async () => root.render(<ApplicationFlow />));
+ await input('role', role.name);
+ for (const [name, value] of Object.entries({ name: 'Google Applicant', father_name: 'Father', phone: '03001234567', cnic: '35202-1234567-1', address: 'Private address', province: 'Punjab', district: 'Lahore', city: 'Lahore' })) await input(name, value);
+ await submit(); await click('Continue to account');
+ await click('Continue with Google');
+ expect(oauthCalls).toHaveLength(1);
+ expect(JSON.parse(window.sessionStorage.getItem('apply_draft_data')).name).toBe('Google Applicant');
+ await act(async () => root.unmount());
+ document.body.innerHTML = '';
+ const div2 = document.createElement('div'); document.body.append(div2); root = createRoot(div2); await act(async () => root.render(<ApplicationFlow />));
+ expect(document.body.textContent).toContain('Continue with Google');
+});
+test('unverified email sign-in shows plain recovery guidance and resends verification email', async () => {
+ signInError = 'Email not confirmed';
+ const div = document.createElement('div'); document.body.append(div); root = createRoot(div); await act(async () => root.render(<ApplicationFlow />));
+ await click('Already applied? Sign in to continue');
+ await input('member-email', 'older@example.test'); await input('member-password', 'password-test-only'); await submit();
+ expect(document.body.textContent).toContain('not verified yet');
+ await click('Resend verification email');
+ expect(resendCalls).toHaveLength(1);
+ expect(resendCalls[0].email).toBe('older@example.test');
 });

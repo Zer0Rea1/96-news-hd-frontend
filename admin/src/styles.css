@@ -1213,16 +1213,17 @@ tbody tr:hover {
 }
 .press-card-face {
   position: relative;
-  aspect-ratio: 690 / 1098;
+  aspect-ratio: 1112 / 1758;
   min-width: 0;
   overflow: hidden;
   container-type: inline-size;
   background-color: white;
-  background-image: url('/reporter-card-v2.png');
-  background-size: 207.6812% 100%;
+  background-image: url('/reporter-card-v3.webp');
+  background-size: 200% 100%;
   background-repeat: no-repeat;
   color: #111;
-  font-family: Arial, sans-serif;
+  font-family: Calibri, "Carlito", "Segoe UI", Arial, sans-serif;
+  font-weight: 700;
   border-radius: 4px;
 }
 .press-card-front { background-position: left; }
@@ -1230,11 +1231,11 @@ tbody tr:hover {
 .press-card-portrait {
   position: absolute;
   z-index: 1;
-  left: 31.7%;
-  top: 38.3%;
-  width: 36.8%;
-  height: 29.2%;
-  border-radius: 12%;
+  left: 31.1%;
+  top: 37.7%;
+  width: 38.3%;
+  height: 30.1%;
+  border-radius: 10% / 8%;
   background: #e9edf1;
   display: grid;
   place-items: center;
@@ -1249,17 +1250,18 @@ tbody tr:hover {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: url('/reporter-card-v2.png') left / 207.6812% 100% no-repeat;
-  clip-path: inset(55% 19% 28.6% 56%);
+  background: url('/reporter-card-v3.webp') left / 200% 100% no-repeat;
+  clip-path: inset(49% 18% 30.2% 46.5%);
   filter: url('#press-authority-ink');
 }
 .press-card-identity {
   position: absolute;
-  top: 71.4%;
-  left: 7%;
-  width: 86%;
+  top: 69.3%;
+  left: 6%;
+  width: 88%;
   text-align: center;
-  line-height: 1.15;
+  line-height: 1.12;
+  color: #111;
 }
 .press-card-identity > * {
   display: -webkit-box;
@@ -1268,18 +1270,18 @@ tbody tr:hover {
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.press-card-name { font-size: 4.5cqw; -webkit-line-clamp: 2; }
+.press-card-name { font-size: 4.5cqw; font-weight: 700; -webkit-line-clamp: 2; }
 .press-card-name-long { font-size: 3.4cqw; }
-.press-card-father { font-size: 2.8cqw; margin-top: 0.8cqw; }
-.press-card-designation { font-size: 3.5cqw; color: #ba111b; margin-top: 0.8cqw; }
-.press-card-city { font-size: 3cqw; margin-top: 0.6cqw; }
+.press-card-father { font-size: 2.7cqw; font-weight: 700; margin-top: 0.4cqw; color: #222; }
+.press-card-designation { font-size: 3.5cqw; font-weight: 700; color: #111; margin-top: 0.4cqw; }
+.press-card-city { font-size: 2.8cqw; font-weight: 700; margin-top: 0.4cqw; color: #222; }
 .press-card-serial {
   position: absolute;
-  left: 4%;
-  top: 92.4%;
-  width: 35%;
+  left: 1.5%;
+  top: 92.2%;
+  width: 38%;
   color: white;
-  font-size: 3.8cqw;
+  font-size: 4.0cqw;
   font-weight: 700;
   text-align: center;
   overflow: hidden;
@@ -1288,32 +1290,34 @@ tbody tr:hover {
 }
 .press-card-qr {
   position: absolute;
-  left: 70%;
-  top: 83.5%;
-  width: 21%;
+  left: 69.6%;
+  top: 81.1%;
+  width: 26.8%;
   aspect-ratio: 1;
+  padding: 0.6%;
   background: white;
 }
 .press-card-qr > svg { display: block; width: 100%; height: auto; }
 .press-card-back-value {
   position: absolute;
-  left: 27%;
+  left: 28.5%;
   width: 67%;
-  font-size: 3.5cqw;
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: 4.1cqw;
+  font-weight: 700;
+  color: #111;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
-.press-card-cnic { top: 18.5%; }
-.press-card-phone { top: 22.5%; }
-.press-card-validity { top: 26.5%; font-size: 2.9cqw; }
+.press-card-cnic { top: 18.2%; }
+.press-card-phone { top: 22.25%; }
+.press-card-validity { top: 26.25%; font-size: 3.5cqw; }
 .press-card-address {
-  top: 30.5%;
-  max-height: 6.5%;
-  font-size: 2.8cqw;
+  top: 30.25%;
+  max-height: 6.4%;
+  font-size: 3.4cqw;
   overflow: hidden;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 .press-card-state {
@@ -2640,3 +2644,5 @@ tr.nfc-match { outline:2px solid #fa8f83; outline-offset:-2px; scroll-margin-blo
 tr.nfc-match td { background:#302225; }
 .nfc-match-label { display:block; color:#ffb5aa; font-size:11px; margin-top:4px; }
 @media(max-width:600px) { .nfc-tools { padding:16px; } .nfc-heading { flex-direction:column; align-items:stretch; } .nfc-write-controls { align-items:stretch; flex-direction:column; } .nfc-write-controls .field { min-width:0; } }
+.google-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; width: 100%; }
+

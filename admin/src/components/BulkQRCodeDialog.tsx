@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { QRCodeCanvas } from "qrcode.react";
 import { DownloadSimple, X } from "@phosphor-icons/react";
-import { credentialStatus, profileUrl, type Reporter } from "../domain";
+import { credentialStatus, qrProfileUrl, type Reporter } from "../domain";
 import { ErrorMessage } from "./common";
 
 export default function BulkQRCodeDialog({ reporters, onClose }: {
@@ -74,7 +74,7 @@ export default function BulkQRCodeDialog({ reporters, onClose }: {
       <ErrorMessage message={error} />
       {busy && <p role="status">Preparing QR images: {progress} / {chosen.length}</p>}
       <button className="button primary" disabled={busy || !chosen.length} onClick={() => void download()}><DownloadSimple size={18} />{busy ? "Preparing ZIP…" : "Download QR ZIP"}</button>
-      {rendering && <div className="bulk-qr-canvas" aria-hidden="true"><QRCodeCanvas ref={canvas} value={profileUrl(rendering.id)} size={1024} level="M" marginSize={4} /></div>}
+      {rendering && <div className="bulk-qr-canvas" aria-hidden="true"><QRCodeCanvas ref={canvas} value={qrProfileUrl(rendering.id)} size={1024} level="M" marginSize={2} /></div>}
     </div>
   );
 }

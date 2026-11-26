@@ -12,7 +12,12 @@ import {
   Prohibit,
 } from "@phosphor-icons/react";
 import { request } from "../api";
-import { credentialStatus, whatsappUrl, type PublicReporter } from "../domain";
+import {
+  credentialStatus,
+  decodeUuidShort,
+  whatsappUrl,
+  type PublicReporter,
+} from "../domain";
 import {
   Avatar,
   Brand,
@@ -149,6 +154,7 @@ export function ProfileContent({
 }
 export default function Profile() {
   const { id } = useParams();
+  const resolvedId = decodeUuidShort(id ?? "");
   const [language, setLanguage] = useState<ProfileLanguage>("en");
   const t = profileText[language];
   const [reporter, setReporter] = useState<PublicReporter | null>(null);
@@ -159,7 +165,7 @@ export default function Profile() {
     setError("");
     const load = async () => {
       try {
-        const row = await request<PublicReporter>(`/profiles/${id}`);
+        const row = await request<PublicReporter>(`/profiles/${resolvedId}`);
         if (alive) setReporter(row);
       } catch (e) {
         if (alive) setError((e as Error).message);
@@ -169,7 +175,7 @@ export default function Profile() {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [resolvedId]);
   return (
     <div
       className="public-page"
