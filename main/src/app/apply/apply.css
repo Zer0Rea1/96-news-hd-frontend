@@ -10,36 +10,45 @@
 .application-page { max-width: 840px; margin: 0 auto; padding: 24px 24px 48px; }
 .application-brand { display: flex; justify-content: space-between; gap: 20px; align-items: center; padding-bottom: 24px; }
 .application-brand a { display: flex; align-items: center; gap: 14px; color: #20242a; text-decoration: none; }
+.application-brand a strong { display: block; font-size: 20px; line-height: 1.3; font-family: Arial, Helvetica, sans-serif; }
+.application-tagline { display: block; color: #505761; font-size: 15px; }
 .application-brand img { border-radius: 6px; }
-.application-brand > span { color: #505761; font-size: 16px; }
+.application-header-actions { display: flex; align-items: center; gap: 12px; }
+.apply-language-toggle { min-height: 44px; padding: 8px 16px; border: 1px solid #858d98; border-radius: 6px; background: #fff; color: #20242a; font: 600 15px/1.3 Arial, Helvetica, sans-serif; cursor: pointer; }
+.apply-language-toggle:hover { border-color: #a31524; color: #a31524; }
+.application-page[lang="ur"] { font-family: var(--font-urdu), "Noto Sans Arabic", Tahoma, Arial, sans-serif; line-height: 2; }
+.application-page[lang="ur"] input, .application-page[lang="ur"] select, .application-page[lang="ur"] textarea { font-family: Arial, "Noto Sans Arabic", sans-serif; line-height: 1.5; }
+.application-page[lang="ur"] .application-steps li > span, .application-page[lang="ur"] bdi[dir="ltr"], .application-page[lang="ur"] [dir="ltr"] { font-family: Arial, Helvetica, sans-serif; }
 .application-page main { background: #fff; padding: 36px 40px 40px; border-radius: 12px; }
 .application-heading { margin-bottom: 24px; }
-.application-heading h1 { margin: 0 0 12px; font-size: clamp(28px, 4vw, 36px); line-height: 1.2; letter-spacing: -.02em; }
+.application-heading h1 { margin: 0 0 12px; font-size: clamp(28px, 4vw, 36px); line-height: 1.5; letter-spacing: -.01em; }
 .application-heading p, .application-help, .application-actions p { color: #505761; }
 .application-heading p { margin: 0; }
-.application-overview { background: #f8fafc; border: 1px solid #d8dce1; border-left: 4px solid #a31524; border-radius: 8px; padding: 20px 22px; margin-bottom: 28px; }
+.application-overview { background: #f8fafc; border: 1px solid #d8dce1; border-inline-start: 4px solid #a31524; border-radius: 8px; padding: 20px 22px; margin-top: 32px; }
 .application-overview h2 { font-size: 19px; margin: 0 0 14px; color: #20242a; }
-.application-overview-grid { display: grid; gap: 14px; margin: 0; font-size: 15px; line-height: 1.55; color: #374151; }
+.application-overview-grid { display: grid; gap: 14px; margin: 0; font-size: 15px; line-height: 1.85; color: #374151; }
 .application-overview-grid dt { font-weight: 700; color: #20242a; margin-bottom: 2px; }
 .application-overview-grid dd { margin: 0; }
+.application-role-fee { margin: 4px 0 0; padding: 12px 16px; background: #fdf2f3; border: 1px solid #e6b8bd; border-inline-start: 4px solid #a31524; border-radius: 6px; font-size: 16px; color: #20242a; }
+.application-english-note { margin: 0 0 18px; padding: 10px 14px; background: #f0f3f7; border-radius: 6px; font-size: 15px; color: #20242a; }
 .application-flow:focus { outline: none; }
-.application-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; list-style: none; padding: 0 0 28px; margin: 0 0 28px; border-bottom: 1px solid #d8dce1; font-size: 16px; color: #505761; }
-.application-steps li { display: flex; align-items: center; gap: 8px; }
-.application-steps li > span { display: grid; place-items: center; border: 1px solid #9ca3ac; border-radius: 50%; min-width: 30px; height: 30px; }
+.application-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; list-style: none; padding: 0 0 28px; margin: 0 0 28px; border-bottom: 1px solid #d8dce1; font-size: 16px; color: #505761; }
+.application-steps li { display: flex; align-items: center; gap: 12px; }
+.application-steps li > span { display: grid; place-items: center; border: 1px solid #9ca3ac; border-radius: 50%; min-width: 30px; height: 30px; flex-shrink: 0; }
 .application-steps [aria-current] { color: #a31524; font-weight: 700; }
 .application-steps [aria-current] > span { background: #a31524; border-color: #a31524; color: white; }
 .application-form[hidden] { display: none; }
 .application-form fieldset { border: 0; padding: 0 0 32px; margin: 0; min-width: 0; }
-.application-form legend { font-size: 23px; font-weight: 700; padding: 0 0 16px; }
+.application-form legend { font-size: 23px; font-weight: 700; padding: 0 0 16px; line-height: 1.9; }
 .application-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 22px; }
 .application-field { display: flex; flex-direction: column; min-width: 0; gap: 8px; }
-.application-field label { font-size: 18px; font-weight: 600; }
-.application-required, .application-optional { color: #505761; font-size: 15px; font-weight: 400; margin-left: 12px; }
+.application-field label { font-size: 18px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.application-required, .application-optional { color: #505761; font-size: 14px; font-weight: 400; white-space: nowrap; }
 .application-field input, .application-field select, .application-field textarea { width: 100%; min-width: 0; min-height: 56px; border: 1px solid #858d98; border-radius: 6px; padding: 12px 14px; background: white; color: #20242a; caret-color: #a31524; }
 .application-field input::placeholder { color: #626a75; }
 .application-field textarea { resize: vertical; }
 .application-field input[type=file] { font-size: 16px; }
-.application-field input::file-selector-button { padding: 8px 12px; margin-right: 12px; cursor: pointer; }
+.application-field input::file-selector-button { padding: 8px 12px; margin-inline-end: 12px; cursor: pointer; }
 .application-field select:disabled, .application-field input:disabled { background: #edf0f3; color: #59616c; cursor: not-allowed; }
 .application-field [aria-invalid=true] { border: 2px solid #ad1525; }
 .application-help { font-size: 16px; margin: 0 0 18px; }
@@ -71,7 +80,7 @@
 
 .application-benefits { margin-block: 24px; padding-block: 20px; border-block: 1px solid #d8dce1; }
 .application-benefits h3 { margin: 0 0 12px; font-size: 21px; }
-.application-benefits ul { margin: 0; padding-left: 24px; }
+.application-benefits ul { margin: 0; padding-inline-start: 24px; }
 .application-benefits li + li { margin-top: 10px; }
 
 .apply-body .application-support { position: fixed; bottom: 20px; left: 20px; z-index: 30; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 16px; border-radius: 8px; background: #166534; color: #fff; text-decoration: none; font-size: 16px; font-weight: 600; box-shadow: 0 3px 12px #0002; }

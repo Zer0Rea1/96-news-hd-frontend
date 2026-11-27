@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import ApplicationForm from './ApplicationForm';
 import { supabase, memberRequest } from '../lib/member';
-import { validateApplicationPhoto, applicationRoleLabel } from '../lib/application';
+import { validateApplicationPhoto, applicationRoleLabel, isEnglishDetail, stripUrduCharacters, URDU_SCRIPT_REGEX } from '../lib/application';
+import { applyCopy } from '../lib/apply-copy';
 
 const DRAFT_KEY = 'apply_draft_data';
 const DRAFT_PHOTO_KEY = 'apply_draft_photo';
@@ -66,7 +67,10 @@ async function popStoredDraft() {
   return { data: JSON.parse(raw), photo };
 }
 
-export default function ApplicationFlow() {
+export default function ApplicationFlow({ language = 'en' } = {}) {
+  const t = applyCopy[language] || applyCopy.en;
+  const copyRef = useRef(t);
+  useEffect(() => { copyRef.current = t; }, [t]);
   const [stage, setStage] = useState('form');
   const stepRef = useRef(null);
   const authenticating = useRef(false);
@@ -114,7 +118,7 @@ export default function ApplicationFlow() {
             }
           }
         }
-        if (!saved) { setLogin(true); setStage('form'); setNotice('Your account is signed in. Complete the application form to continue.'); return; }
+        if (!saved) { setLogin(true); setStage('form'); setNotice(copyRef.current.errors.signedInCompleteForm); return; }
         setApplication(saved);
         setStage(saved.status !== 'approved' && !saved.details.father_name?.trim() ? 'father' : ['awaiting_payment', 'rejected'].includes(saved.status) ? 'payment' : 'done');
         setNotice(''); setNeedsVerification(false);
@@ -128,7 +132,7 @@ export default function ApplicationFlow() {
       setDraft(stored); setStage('signup');
       const params = new URLSearchParams(window.location.search);
       if (params.get('error')) {
-        setNotice('Google sign-in did not finish. Tap the Google button below to try again.');
+        setNotice(copyRef.current.errors.googleInterrupted);
         window.history.replaceState({}, '', window.location.pathname);
       }
     }).catch(e => { if (alive) setError(e.message); });
@@ -139,7 +143,7 @@ export default function ApplicationFlow() {
   }, []);
   async function loginWithGoogle() {
     setError(''); setNotice('');
-    if (!supabase) { setError('Google sign-in is not available yet. Please try again later.'); return; }
+    if (!supabase) { setError(t.errors.googleNotReady); return; }
     setBusy(true);
     try {
       await persistDraft(draft);
@@ -160,16 +164,16 @@ export default function ApplicationFlow() {
       if (draft.photo) body.set('photo', draft.photo);
       saved = await memberRequest('/member/application', { method: 'POST', body });
     }
-    if (!saved) throw new Error('No saved application was found. Go back and complete the application form first.');
+    if (!saved) throw new Error(t.errors.noSavedApp);
     setApplication(saved); setDraft(null); setPassword(''); setConfirm('');
     if (saved.status !== 'approved' && !saved.details.father_name?.trim()) { setStage('father'); return; }
     setStage(['awaiting_payment', 'rejected'].includes(saved.status) ? 'payment' : 'done');
   }
   async function authenticate(event) {
     event.preventDefault(); setError(''); setNotice('');
-    if (!supabase) { setError('Account signup is not available yet. Please try again later.'); return; }
-    if (!login && password !== confirm) { setError('The passwords do not match. Enter the same password in both fields.'); return; }
-    if (!login && !draft) { setError('Complete and review the application form before creating an account.'); setStage('form'); return; }
+    if (!supabase) { setError(t.authUnavailable); return; }
+    if (!login && password !== confirm) { setError(t.errors.passwordsMismatch); return; }
+    if (!login && !draft) { setError(t.errors.completeFormFirst); setStage('form'); return; }
     setShowEmail(true); setBusy(true); authenticating.current = true;
     try {
       const normalizedEmail = email.trim().toLowerCase();
@@ -185,16 +189,16 @@ export default function ApplicationFlow() {
       if (error) {
         if (/email not confirmed/i.test(error.message)) {
           setNeedsVerification(true);
-          throw new Error('Your email is not verified yet. Open Gmail or your email inbox and tap the link — or use the Google button above.');
+          throw new Error(t.errors.emailUnverified);
         }
         if (/invalid login credentials/i.test(error.message)) {
-          throw new Error('Incorrect email or password. Try again, or use the Google button above.');
+          throw new Error(t.errors.invalidCredentials);
         }
-        throw new Error(error.message === 'Error sending confirmation email' ? 'We could not send the confirmation email. Your form is still here. Use the Google button above or try again later.' : error.message);
+        throw new Error(error.message === 'Error sending confirmation email' ? t.errors.confirmationSendFailed : error.message);
       }
       if (!data.session) {
         setNeedsVerification(true);
-        setNotice('Your application form is saved. Open Gmail / your email inbox and tap the confirmation link (check Spam if missing), or use Google above.');
+        setNotice(t.errors.verificationSent);
         setLogin(true); setPassword(''); setConfirm(''); return;
       }
       setNeedsVerification(false);
@@ -208,7 +212,7 @@ export default function ApplicationFlow() {
       const normalizedEmail = email.trim().toLowerCase();
       const { error } = await supabase.auth.resend({ type: 'signup', email: normalizedEmail, options: { emailRedirectTo: window.location.origin + '/apply' } });
       if (error) throw error;
-      setNotice(`Verification link sent again to ${normalizedEmail}. Check your Inbox and Spam folder.`);
+      setNotice(t.errors.resentVerification(normalizedEmail));
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
   async function resume() {
@@ -216,7 +220,9 @@ export default function ApplicationFlow() {
     try { await loadApplication(); } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
   async function completeFather(event) {
-    event.preventDefault(); setError(''); setBusy(true);
+    event.preventDefault(); setError('');
+    if (!isEnglishDetail(father)) { setError(t.englishOnlyError); return; }
+    setBusy(true);
     try {
       const saved = await memberRequest('/member/application/father', { method: 'PATCH', body: JSON.stringify({ father_name: father.trim(), version: application.version }) });
       setApplication(saved); setStage(['awaiting_payment', 'rejected'].includes(saved.status) ? 'payment' : 'done');
@@ -224,8 +230,8 @@ export default function ApplicationFlow() {
   }
   async function pay(event) {
     event.preventDefault(); setError('');
-    const validation = validateApplicationPhoto(receipt);
-    if (!receipt || validation) { setError(validation || 'Choose your payment receipt.'); return; }
+    const validation = validateApplicationPhoto(receipt, language);
+    if (!receipt || validation) { setError(validation || t.errors.chooseReceipt); return; }
     setBusy(true);
     try {
       const body = new FormData(); body.set('proof', receipt); body.set('version', String(application.version));
@@ -262,13 +268,13 @@ export default function ApplicationFlow() {
     setStage('signup');
   }
   return <div ref={stepRef} tabIndex={-1} className="application-flow">
-    <ol className="application-steps" aria-label="Application progress">{[['form', 'Details'], ['signup', 'Account'], ['payment', 'Payment'], ['done', 'Review']].map(([key, text], index) => <li key={key} aria-current={(stage === key || (stage === 'father' && key === 'form')) ? 'step' : undefined}><span aria-hidden="true">{index + 1}</span>{text}</li>)}</ol>
-    {notice && <div className="application-notice" role="status"><p>{notice}</p>{needsVerification && email.trim() && supabase?.auth?.resend && <div className="application-notice-actions"><button type="button" className="application-edit" disabled={busy} onClick={resendVerification}>{busy ? 'Sending…' : 'Resend verification email'}</button></div>}</div>}
-    {error && <div className="application-error-box" role="alert"><p className="application-error">{error}</p>{needsVerification && email.trim() && supabase?.auth?.resend && <button type="button" className="application-edit" disabled={busy} onClick={resendVerification}>{busy ? 'Sending…' : 'Resend verification email'}</button>}</div>}
-    {stage === 'form' && <><ApplicationForm roles={options?.roles || []} onContinue={options?.roles?.length ? start : undefined} initialData={draft?.data} initialPhoto={draft?.photo} /><button className="application-edit" type="button" onClick={() => { setLogin(true); setShowEmail(false); setNeedsVerification(false); setStage('signup'); }}>Already applied? Sign in to continue</button></>}
+    <ol className="application-steps" aria-label="Application progress">{t.steps.map(([key, text], index) => <li key={key} aria-current={(stage === key || (stage === 'father' && key === 'form')) ? 'step' : undefined}><span aria-hidden="true">{index + 1}</span>{text}</li>)}</ol>
+    {notice && <div className="application-notice" role="status"><p>{notice}</p>{needsVerification && email.trim() && supabase?.auth?.resend && <div className="application-notice-actions"><button type="button" className="application-edit" disabled={busy} onClick={resendVerification}>{busy ? t.sendingBtn : t.resendBtn}</button></div>}</div>}
+    {error && <div className="application-error-box" role="alert"><p className="application-error">{error}</p>{needsVerification && email.trim() && supabase?.auth?.resend && <button type="button" className="application-edit" disabled={busy} onClick={resendVerification}>{busy ? t.sendingBtn : t.resendBtn}</button>}</div>}
+    {stage === 'form' && <><ApplicationForm language={language} roles={options?.roles || []} onContinue={options?.roles?.length ? start : undefined} initialData={draft?.data} initialPhoto={draft?.photo} /><button className="application-edit" type="button" onClick={() => { setLogin(true); setShowEmail(false); setNeedsVerification(false); setStage('signup'); }}>{t.alreadyApplied}</button></>}
     {stage === 'signup' && <section className="signup-step">
-      <h2>{login ? 'Sign in to continue' : 'Continue with Google'}</h2>
-      <p className="application-help">{login ? 'Tap the button below and choose your Gmail / Google account.' : 'Tap the button below and choose your Gmail / Google account. No password needed.'}</p>
+      <h2>{login ? t.googleTitleSignIn : t.googleTitleSignUp}</h2>
+      <p className="application-help">{login ? t.googleHelpSignIn : t.googleHelpSignUp}</p>
       <div className="google-auth-section">
         <button type="button" className="google-auth-btn" onClick={loginWithGoogle} disabled={busy || !supabase}>
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
@@ -277,37 +283,31 @@ export default function ApplicationFlow() {
             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
           </svg>
-          <span>{busy ? 'Opening Google…' : login ? 'Sign in with Google' : 'Continue with Google'}</span>
+          <span>{busy ? t.openingGoogle : login ? t.signInGoogle : t.continueGoogle}</span>
         </button>
       </div>
       <details className="email-alt" open={showEmail} onToggle={e => setShowEmail(e.currentTarget.open)}>
-        <summary>No Google account? Use email &amp; password</summary>
+        <summary>{t.emailSummary}</summary>
         <form className="application-form" onSubmit={authenticate}><div className="application-fields">
-          <div className="application-field application-wide"><label htmlFor="member-email">Email address</label><input id="member-email" type="email" dir="ltr" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={254} required /></div>
-          <div className="application-field"><label htmlFor="member-password">Password</label><input id="member-password" type={showPassword ? 'text' : 'password'} dir="ltr" autoComplete={login ? 'current-password' : 'new-password'} minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} placeholder={login ? undefined : 'At least 8 characters'} required /></div>
-          {!login && <div className="application-field"><label htmlFor="member-confirm">Confirm password</label><input id="member-confirm" type={showPassword ? 'text' : 'password'} dir="ltr" autoComplete="new-password" minLength={8} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} required /></div>}
-        </div><label className="application-password-toggle"><input type="checkbox" checked={showPassword} onChange={e => setShowPassword(e.target.checked)} />Show password</label><div className="application-actions"><button className="news-button" disabled={busy || !supabase}>{busy ? 'Please wait…' : login ? 'Sign in' : 'Create account'}</button><button className="application-edit" type="button" disabled={busy} onClick={() => { if (login && !draft) { setStage('form'); return; } setLogin(!login); setError(''); }}>{login ? draft ? 'Create a new account' : 'Start an application' : 'I already have an account'}</button></div></form>
+          <div className="application-field application-wide"><label htmlFor="member-email">{t.emailLabel}</label><input id="member-email" type="email" dir="ltr" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={254} required /></div>
+          <div className="application-field"><label htmlFor="member-password">{t.passwordLabel}</label><input id="member-password" type={showPassword ? 'text' : 'password'} dir="ltr" autoComplete={login ? 'current-password' : 'new-password'} minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} placeholder={login ? undefined : t.passwordPlaceholder} required /></div>
+          {!login && <div className="application-field"><label htmlFor="member-confirm">{t.confirmLabel}</label><input id="member-confirm" type={showPassword ? 'text' : 'password'} dir="ltr" autoComplete="new-password" minLength={8} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} required /></div>}
+        </div><label className="application-password-toggle"><input type="checkbox" checked={showPassword} onChange={e => setShowPassword(e.target.checked)} />{t.showPassword}</label><div className="application-actions"><button className="news-button" disabled={busy || !supabase}>{busy ? t.pleaseWait : login ? t.signInBtn : t.createAccountBtn}</button><button className="application-edit" type="button" disabled={busy} onClick={() => { if (login && !draft) { setStage('form'); return; } setLogin(!login); setError(''); }}>{login ? draft ? t.createNewAccount : t.startApplication : t.alreadyHaveAccount}</button></div></form>
       </details>
-      {!supabase && <p className="application-notice">Account signup is not available yet. Please try again later.</p>}
-      {draft && <div className="signup-back"><button className="application-edit" type="button" disabled={busy} onClick={() => setStage('form')}>Back to your details</button></div>}
+      {!supabase && <p className="application-notice">{t.authUnavailable}</p>}
+      {draft && <div className="signup-back"><button className="application-edit" type="button" disabled={busy} onClick={() => setStage('form')}>{t.backDetails}</button></div>}
     </section>}
-    {stage === 'father' && <section><h2>Complete your details</h2><p>Your earlier application is missing your father’s name. Add it here so we can issue your card correctly.</p><form className="application-form" onSubmit={completeFather}><div className="application-field"><label htmlFor="member-father">Father’s name</label><input id="member-father" required maxLength={100} value={father} onChange={e => setFather(e.target.value)} dir="auto" /></div><div className="application-actions"><button className="news-button" disabled={busy}>{busy ? 'Saving…' : 'Save and continue'}</button></div></form></section>}
-    {stage === 'payment'  && <section><h2>Payment</h2><p>{applicationRoleLabel(application.details.role)} — {application.details.designation_area}</p>
-      {application.status === 'rejected' && <p className="application-notice">Receipt rejected: {application.rejection_reason}. You can upload a corrected receipt.</p>}
-      <p>Amount to pay: <bdi dir="ltr">PKR {application.fee.toLocaleString()}</bdi></p>
-      <p className="application-help">Membership lasts 30 days from approval. Your card has a separate 1-year expiry.</p>
-      <section className="application-benefits" aria-labelledby="application-benefits-title"><h3 id="application-benefits-title">What’s included</h3><ul>
-        <li>Prompt support and backup for your news reports.</li>
-        <li>An NFC-enabled media card with QR-code scanning and online verification.</li>
-        <li>The 96 News HD logo.</li>
-        <li>An authority letter.</li>
-        <li>A jacket, printed ribbon/strap and cap.</li>
-      </ul></section>
-      {!options ? <p role="status">Loading payment information…</p> : !options.paymentsEnabled ? <p className="application-notice">Your application is saved. Payment collection is not open yet. Do not send any money until payment instructions appear here.</p> : <>
+    {stage === 'father' && <section><h2>{t.fatherStepTitle}</h2><p>{t.fatherStepHelp}</p><form className="application-form" onSubmit={completeFather}><div className="application-field"><label htmlFor="member-father">{t.labels.father_name}</label><input id="member-father" required maxLength={100} value={father} onChange={e => { if (URDU_SCRIPT_REGEX.test(e.target.value)) { setFather(stripUrduCharacters(e.target.value)); setError(t.englishOnlyError); } else { setError(''); setFather(e.target.value); } }} dir="ltr" lang="en" placeholder="e.g. Manzoor Ahmad" /></div><div className="application-actions"><button className="news-button" disabled={busy}>{busy ? t.saving : t.saveContinue}</button></div></form></section>}
+    {stage === 'payment'  && <section><h2>{t.paymentTitle}</h2><p>{applicationRoleLabel(application.details.role, language)} — {application.details.designation_area}</p>
+      {application.status === 'rejected' && <p className="application-notice">{t.receiptRejected(application.rejection_reason)}</p>}
+      <p>{t.amountToPay} <bdi dir="ltr">PKR {application.fee.toLocaleString()}</bdi></p>
+      <p className="application-help">{t.paymentMembershipNote}</p>
+      <section className="application-benefits" aria-labelledby="application-benefits-title"><h3 id="application-benefits-title">{t.benefitsTitle}</h3><ul>{t.benefits.map(item => <li key={item}>{item}</li>)}</ul></section>
+      {!options ? <p role="status">{t.loadingPayment}</p> : !options.paymentsEnabled ? <p className="application-notice">{t.paymentsClosed}</p> : <>
         {options.instructions && <p className="application-payment-instructions">{options.instructions}</p>}<dl className="application-accounts">{options.accounts.map(account => <div key={account.number}><dt>{account.name}</dt><dd><bdi dir="ltr">{account.number}</bdi><br />{account.title}</dd></div>)}</dl>
-        <form className="application-form" onSubmit={pay}><div className="application-field"><label htmlFor="payment-proof">Payment receipt</label><input id="payment-proof" type="file" accept="image/jpeg,image/png,image/webp" required onChange={e => setReceipt(e.target.files?.[0] || null)} /><p className="application-help">JPG, PNG or WebP. Maximum 4 MB. Only the administration can view your receipt.</p></div><div className="application-actions"><button className="news-button" disabled={busy}>{busy ? 'Uploading receipt…' : 'Submit receipt'}</button></div></form>
+        <form className="application-form" onSubmit={pay}><div className="application-field"><label htmlFor="payment-proof">{t.receiptLabel}</label><input id="payment-proof" type="file" accept="image/jpeg,image/png,image/webp" required onChange={e => setReceipt(e.target.files?.[0] || null)} /><p className="application-help">{t.receiptHelp}</p></div><div className="application-actions"><button className="news-button" disabled={busy}>{busy ? t.uploadingReceipt : t.submitReceipt}</button></div></form>
       </>}
     </section>}
-    {stage === 'done' && <section><h2>{application.status === 'approved' ? 'Application approved' : 'Payment submitted'}</h2><p className="application-notice" role="status">{application.status === 'approved' ? 'Your e-profile, e-card and membership details are ready in the profile portal.' : 'The administration will check your payment. Your profile will become available after approval.'}</p><p>Application number: <bdi dir="ltr">{application.id}</bdi></p><div className="application-actions"><a className="news-button" href={(process.env.NEXT_PUBLIC_PROFILE_ORIGIN || 'https://profile.96newshd.com') + '/login'}>Open profile portal</a><button className="application-edit" disabled={busy} onClick={resume}>Check status again</button></div></section>}
+    {stage === 'done' && <section><h2>{application.status === 'approved' ? t.approvedTitle : t.submittedTitle}</h2><p className="application-notice" role="status">{application.status === 'approved' ? t.approvedNotice : t.submittedNotice}</p><p>{t.appNumber} <bdi dir="ltr">{application.id}</bdi></p><div className="application-actions"><a className="news-button" href={(process.env.NEXT_PUBLIC_PROFILE_ORIGIN || 'https://profile.96newshd.com') + '/login'}>{t.openPortal}</a><button className="application-edit" disabled={busy} onClick={resume}>{t.checkAgain}</button></div></section>}
   </div>;
 }

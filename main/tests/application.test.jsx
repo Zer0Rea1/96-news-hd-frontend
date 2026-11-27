@@ -3,9 +3,10 @@ import { afterEach, expect, test } from 'bun:test';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import ApplicationForm from '../src/components/ApplicationForm';
+import ApplyPortal from '../src/components/ApplyPortal';
 import { applicationLocations, applicationPositions, applicationLocationLevel, applicationDesignationArea, applicationRoleProvinces, emptyApplication, changeApplication, validateApplication, validateApplicationPhoto } from '../src/lib/application';
 
-const valid = { ...emptyApplication, name: 'ٹیسٹ درخواست گزار', father_name: 'Test Father', phone: '03001234567', cnic: '35202-1234567-1', address: 'ٹیسٹ پتہ', province: 'Punjab', district: 'Lahore', role: applicationPositions[0] };
+const valid = { ...emptyApplication, name: 'Test Applicant', father_name: 'Test Father', phone: '03001234567', cnic: '35202-1234567-1', address: 'House 12, Test Street, Lahore', province: 'Punjab', district: 'Lahore', role: applicationPositions[0] };
 const district = applicationLocations.find(p => p.name === valid.province).districts.find(d => d.name === valid.district);
 valid.tehsil = district.tehsils[0] || '';
 valid.city = district.cities[0] || '';
@@ -31,7 +32,7 @@ test('application validation enforces identity, valid location membership, and a
 test('location changes reset dependent selections; personal details do not clear the chosen position', () => {
   expect(changeApplication(valid, 'province', 'Sindh')).toMatchObject({ province: 'Sindh', district: '', tehsil: '', city: '', role: valid.role });
   expect(changeApplication(valid, 'district', 'Rawalpindi')).toMatchObject({ district: 'Rawalpindi', tehsil: '', city: '', role: valid.role });
-  expect(changeApplication(valid, 'name', 'نیا نام').role).toBe(valid.role);
+  expect(changeApplication(valid, 'name', 'New Name').role).toBe(valid.role);
 });
 test('photo is optional and rejects unsupported or oversized files', () => {
   expect(validateApplicationPhoto(null)).toBe('');
@@ -136,7 +137,7 @@ test('Reporter must select a city even when a tehsil is already selected', async
 test('Reporter can enter a city manually when the selected district has no city list', async () => {
   const province = applicationLocations.find(p => p.districts.some(d => !d.cities.length));
   const district = province.districts.find(d => !d.cities.length);
-  const city = 'ٹیسٹ قصبہ';
+  const city = 'Test Qasba';
   expect(validateApplication({ ...valid, province: province.name, district: district.name, tehsil: '', city })).toEqual({});
   expect(validateApplication({ ...valid, province: province.name, district: district.name, tehsil: '', city: ' ' })).toHaveProperty('city');
   expect(validateApplication({ ...valid, province: province.name, district: district.name, tehsil: '', city: 'x'.repeat(121) })).toHaveProperty('city');
@@ -168,7 +169,7 @@ test('city suggestions allow unlisted towns without claiming they are verified',
   await mount(); await input('role', 'رپورٹر'); await input('province', valid.province); await input('district', valid.district);
   expect(document.querySelector('[name="city"]').getAttribute('list')).toBe('apply-city-options');
   expect([...document.querySelectorAll('#apply-city-options option')].map(option => option.value)).toContain('Lahore');
-  const city = 'میرا قصبہ'; expect(validateApplication({ ...valid, city })).toEqual({});
+  const city = 'My Town'; expect(validateApplication({ ...valid, city })).toEqual({});
   for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
   await input('city', city); await review();
   expect(document.querySelector('.application-review').textContent).toContain(city);
@@ -182,4 +183,58 @@ test('admin-managed role levels override role names and support province roles w
   const provinceRoles = [{ name: 'صوبائی نمائندہ', level: 'province', fixed_province: null }];
   expect(validateApplication({ ...valid, role: 'صوبائی نمائندہ', district: '', city: '', tehsil: '' }, provinceRoles)).toEqual({});
   expect(validateApplication({ ...valid, role: 'unavailable' }, roles)).toHaveProperty('role');
+});
+
+test('role dropdown lists prices and selecting a role shows a visible registration fee notice', async () => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  const liveRoles = [
+    { name: 'Reporter', level: 'city', fixed_province: null, fee: 4000, renewal_fee: 1000 },
+    { name: 'Chief Reporter Punjab', level: 'province', fixed_province: 'Punjab', fee: 10000, renewal_fee: 1000 },
+  ];
+  await act(async () => root.render(<ApplicationForm roles={liveRoles} />));
+  const options = [...document.querySelectorAll('[name="role"] option')].map(opt => opt.textContent);
+  expect(options).toContain('Reporter — PKR 4,000');
+  expect(options).toContain('Chief Reporter Punjab — PKR 10,000');
+  expect(document.querySelector('.application-role-fee')).toBeNull();
+  await input('role', 'Chief Reporter Punjab');
+  expect(document.querySelector('.application-role-fee')?.textContent).toContain('Registration fee: PKR 10,000');
+});
+
+test('apply page defaults to easy Urdu primary and toggles to English while keeping terms at bottom', async () => {
+  globalThis.fetch = async () => Response.json({ roles: [{ name: 'Reporter', level: 'city', fixed_province: null, fee: 4000, renewal_fee: 1000 }], paymentsEnabled: false, accounts: [] });
+  const container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () => root.render(<ApplyPortal />));
+  const page = document.querySelector('.application-page');
+  expect(page.getAttribute('lang')).toBe('ur');
+  expect(page.getAttribute('dir')).toBe('rtl');
+  expect(document.querySelector('h1')?.textContent).toBe('رپورٹر کارڈ اور ممبرشپ فارم');
+  const overview = document.querySelector('.application-overview');
+  expect(overview?.textContent).not.toContain('Registration Fees by Role');
+  expect(document.querySelector('.application-flow')?.compareDocumentPosition(overview)).toBe(4);
+  const toggle = document.querySelector('.apply-language-toggle');
+  await act(async () => toggle.click());
+  expect(page.getAttribute('lang')).toBe('en');
+  expect(page.getAttribute('dir')).toBe('ltr');
+  expect(document.querySelector('h1')?.textContent).toBe('Reporter Card & Membership Application');
+});
+
+test('entered applicant details must be in English and block Urdu characters on input', async () => {
+  expect(validateApplication({ ...valid, name: 'اسد منظور' })).toHaveProperty('name');
+  expect(validateApplication({ ...valid, father_name: 'منظور احمد' })).toHaveProperty('father_name');
+  expect(validateApplication({ ...valid, address: 'لاہور پاکستان' })).toHaveProperty('address');
+  expect(validateApplication({ ...valid, city: 'لاہور' })).toHaveProperty('city');
+  const container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () => root.render(<ApplicationForm language="ur" />));
+  await input('role', valid.role);
+  await input('name', 'اسد');
+  expect(document.querySelector('[name="name"]').value).toBe('');
+  expect(document.getElementById('apply-name-error')?.textContent).toContain('انگریزی');
+  await input('name', 'Asad Manzoor');
+  expect(document.querySelector('[name="name"]').value).toBe('Asad Manzoor');
 });
