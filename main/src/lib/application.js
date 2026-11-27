@@ -80,8 +80,8 @@ export function validateApplication(data, roles = [], language = 'en') {
 }
 
 export function validateApplicationPhoto(file, language = 'en') {
-  if (!file) return '';
   const ur = language === 'ur';
+  if (!file) return ur ? 'اپنی پاسپورٹ سائز تصویر منتخب کریں۔' : 'Choose your portrait photo.';
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return ur ? 'JPG، PNG یا WebP تصویر منتخب کریں۔' : 'Choose a JPG, PNG or WebP image.';
   if (file.size > 4 * 1024 * 1024) return ur ? 'تصویر 4 MB سے کم سائز کی منتخب کریں۔' : 'Choose an image no larger than 4 MB.';
   return '';

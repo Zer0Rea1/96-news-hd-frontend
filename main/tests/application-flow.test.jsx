@@ -20,18 +20,26 @@ mock.module('../src/lib/member', () => ({ supabase: { auth: {
 } }));
 const { default: ApplicationFlow } = await import('../src/components/ApplicationFlow');
 let root;
+const originalCreate = URL.createObjectURL, originalRevoke = URL.revokeObjectURL;
 async function input(name, value) {
   const element = document.querySelector(`[name="${name}"]`) || document.getElementById(name);
   const proto = element.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : element.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
   await act(async () => { Object.getOwnPropertyDescriptor(proto, 'value').set.call(element, value); element.dispatchEvent(new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); });
 }
+async function attachPhoto(name = 'portrait.jpg') {
+  URL.createObjectURL = () => 'blob:photo-test'; URL.revokeObjectURL = () => {};
+  const photo = document.querySelector('[name="photo"]');
+  Object.defineProperty(photo, 'files', { value: [new window.File(['photo'], name, { type: 'image/jpeg' })], configurable: true });
+  await act(async () => photo.dispatchEvent(new Event('change', { bubbles: true })));
+}
 async function submit() { await act(async () => document.querySelector('form:not([hidden])').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))); }
 async function click(text) { const button = [...document.querySelectorAll('button')].find(b => b.textContent === text); expect(button).toBeTruthy(); await act(async () => button.click()); }
-afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; document.body.innerHTML = ''; window.sessionStorage.clear(); signups = []; requests = []; saved = null; pendingDetails = null; initialSession = null; oauthCalls = []; resendCalls = []; signInError = null; });
+afterEach(async () => { if (root) await act(async () => root.unmount()); root = null; document.body.innerHTML = ''; URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; window.sessionStorage.clear(); signups = []; requests = []; saved = null; pendingDetails = null; initialSession = null; oauthCalls = []; resendCalls = []; signInError = null; });
 test('signup persists the form before Auth, keeps passwords out of the form API and resumes after verification', async () => {
   const div = document.createElement('div'); document.body.append(div); root = createRoot(div); await act(async () => root.render(<ApplicationFlow />));
   await input('role', role.name);
   for (const [name, value] of Object.entries({ name: 'Test applicant', father_name: 'Test Father', phone: '03001234567', cnic: '35202-1234567-1', address: 'Private address', province: 'Punjab', district: 'Lahore', city: 'Lahore' })) await input(name, value);
+  await attachPhoto();
   await submit(); await click('Continue to account');
   await input('member-email', 'applicant@example.test'); await input('member-password', 'password-test-only'); await input('member-confirm', 'different-password'); await submit();
   expect(signups).toHaveLength(0); expect(document.body.textContent).toContain('The passwords do not match');
@@ -43,6 +51,7 @@ test('signup persists the form before Auth, keeps passwords out of the form API 
   const sent = requests.find(request => request.options.method === 'POST');
   expect(JSON.parse(sent.options.body.get('details'))).toMatchObject({ role_id: role.id, role_version: 1, name: 'Test applicant' });
   expect(sent.options.body.get('details')).not.toMatch(/password|applicant@example/);
+  expect(sent.options.body.get('photo')).toBeTruthy();
   expect(document.body.textContent).toContain('Your application is saved'); expect(document.body.textContent).toContain('Do not send any money'); expect(document.body.textContent).toContain('What’s included'); expect(document.body.textContent).toContain('PKR 4,000');
 });
 
@@ -62,6 +71,7 @@ test('Google sign-in saves draft and restores step 2 if user returns without sig
  const div = document.createElement('div'); document.body.append(div); root = createRoot(div); await act(async () => root.render(<ApplicationFlow />));
  await input('role', role.name);
  for (const [name, value] of Object.entries({ name: 'Google Applicant', father_name: 'Father', phone: '03001234567', cnic: '35202-1234567-1', address: 'Private address', province: 'Punjab', district: 'Lahore', city: 'Lahore' })) await input(name, value);
+ await attachPhoto();
  await submit(); await click('Continue to account');
  await click('Continue with Google');
  expect(oauthCalls).toHaveLength(1);

@@ -230,7 +230,7 @@ export default function ApplicationFlow({ language = 'en' } = {}) {
   }
   async function pay(event) {
     event.preventDefault(); setError('');
-    const validation = validateApplicationPhoto(receipt, language);
+    const validation = receipt ? validateApplicationPhoto(receipt, language) : '';
     if (!receipt || validation) { setError(validation || t.errors.chooseReceipt); return; }
     setBusy(true);
     try {

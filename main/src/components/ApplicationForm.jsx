@@ -109,7 +109,7 @@ export default function ApplicationForm({ onContinue, initialData = emptyApplica
         {locationLevel === 'tehsil' && district && !district.tehsils.length && <p className="application-help">{t.noTehsilNote}</p>}
       </fieldset>}
       <fieldset><legend>{t.photoLegend}</legend><div className="application-fields">
-        <div className="application-field application-wide"><label htmlFor="apply-photo">{t.photoLabel}<span className="application-optional">{t.optional}</span></label><p id="apply-photo-hint" className="application-help">{t.photoHint}</p><input ref={photoRef} id="apply-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} {...errorProps('photo', 'apply-photo-hint')} />{errorMessage('photo')}
+        <div className="application-field application-wide"><label htmlFor="apply-photo">{t.photoLabel}<span className="application-required">{t.required}</span></label><p id="apply-photo-hint" className="application-help">{t.photoHint}</p><input ref={photoRef} id="apply-photo" name="photo" type="file" required accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} {...errorProps('photo', 'apply-photo-hint')} />{errorMessage('photo')}
           {photoPreview && <div className="application-photo"><img src={photoPreview} alt={t.photoPreviewAlt} width={96} height={120} /><div><p dir="auto">{photo?.name}</p><button type="button" onClick={removePhoto}><X size={16} />{t.removePhoto}</button></div></div>}
         </div>
       </div></fieldset>

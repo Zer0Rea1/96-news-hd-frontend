@@ -16,6 +16,12 @@ const originalCreate = URL.createObjectURL;
 const originalRevoke = URL.revokeObjectURL;
 async function mount() { const container = document.createElement('div'); document.body.append(container); root = createRoot(container); await act(async () => root.render(<ApplicationForm />)); }
 async function input(name, value) { const element = document.querySelector(`[name="${name}"]`); const proto = element.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : element.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype; await act(async () => { Object.getOwnPropertyDescriptor(proto, 'value').set.call(element, value); element.dispatchEvent(new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }); }
+async function attachPhoto(name = 'portrait.jpg') {
+  if (URL.createObjectURL === originalCreate) { URL.createObjectURL = () => 'blob:photo-test'; URL.revokeObjectURL = () => {}; }
+  const photo = document.querySelector('[name="photo"]');
+  Object.defineProperty(photo, 'files', { value: [new window.File(['photo'], name, { type: 'image/jpeg' })], configurable: true });
+  await act(async () => photo.dispatchEvent(new Event('change', { bubbles: true })));
+}
 async function review() { await act(async () => document.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))); }
 afterEach(async () => { if (root) await act(async () => root.unmount()); root = undefined; document.body.innerHTML = ''; globalThis.fetch = originalFetch; URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; window.localStorage.clear(); window.sessionStorage.clear(); });
 
@@ -34,17 +40,29 @@ test('location changes reset dependent selections; personal details do not clear
   expect(changeApplication(valid, 'district', 'Rawalpindi')).toMatchObject({ district: 'Rawalpindi', tehsil: '', city: '', role: valid.role });
   expect(changeApplication(valid, 'name', 'New Name').role).toBe(valid.role);
 });
-test('photo is optional and rejects unsupported or oversized files', () => {
-  expect(validateApplicationPhoto(null)).toBe('');
+test('photo is required and rejects unsupported or oversized files', async () => {
+  expect(validateApplicationPhoto(null)).not.toBe('');
+  expect(validateApplicationPhoto(null, 'ur')).toContain('تصویر');
   expect(validateApplicationPhoto({ type: 'image/webp', size: 100 })).toBe('');
   expect(validateApplicationPhoto({ type: 'image/svg+xml', size: 100 })).not.toBe('');
   expect(validateApplicationPhoto({ type: 'image/jpeg', size: 4 * 1024 * 1024 + 1 })).not.toBe('');
+  await mount(); await input('role', valid.role);
+  expect(document.querySelector('[name="photo"]').required).toBe(true);
+  for (const [name, value] of Object.entries(valid)) if (name !== 'role') await input(name, value);
+  await review();
+  expect(document.querySelector('.application-review')).toBeNull();
+  expect(document.getElementById('apply-photo-error')).not.toBeNull();
+  expect(document.querySelector('[name="photo"]').getAttribute('aria-invalid')).toBe('true');
+  expect(document.activeElement.name).toBe('photo');
+  await attachPhoto(); await review();
+  expect(document.querySelector('.application-review')).not.toBeNull();
 });
 test('review validates without sending, persisting, or claiming to submit the application', async () => {
   const calls = []; globalThis.fetch = async (...args) => { calls.push(args); throw new Error('No API should be called'); };
   await mount(); await review(); expect(document.getElementById('apply-role-error')).not.toBeNull(); expect(document.activeElement.name).toBe('role');
   await input('role', valid.role);
   for (const [name, value] of Object.entries(valid)) if (name !== 'role') await input(name, value);
+  await attachPhoto();
   await review(); const section = document.querySelector('.application-review'); expect(section).not.toBeNull(); expect(section.textContent).toContain(valid.cnic); expect(section.textContent).toContain('Your application has not been submitted'); expect(section.querySelector('button:disabled')).not.toBeNull(); expect(document.activeElement.id).toBe('application-review-title'); expect(calls).toHaveLength(0); expect(window.localStorage.length).toBe(0); expect(window.sessionStorage.length).toBe(0);
   await act(async () => section.querySelector('.application-edit').click()); expect(document.querySelector('[name="name"]').value).toBe(valid.name); expect(document.querySelector('form').hidden).toBe(false);
 });
@@ -80,6 +98,7 @@ test.each([
     await input('tehsil', valid.tehsil);
   }
   expect(document.querySelector('[name="role"]').value).toBe(role);
+  await attachPhoto();
   await review(); const summary = document.querySelector('.application-review'); expect(summary).not.toBeNull();
   expect(summary.textContent).toContain(fields.includes('tehsil') ? valid.tehsil : valid.district);
   const headings = [...summary.querySelectorAll('dt')].map(el => el.textContent);
@@ -110,6 +129,7 @@ test.each(['چیف رپورٹر پنجاب', 'انچارج نمائندگان پ
   expect([...document.querySelectorAll('select')].map(el => el.name)).toEqual(['role']);
   expect([...document.querySelectorAll('legend')].map(el => el.textContent)).not.toContain('Designation area');
   for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  await attachPhoto();
   await review(); const summary = document.querySelector('.application-review'); expect(summary).not.toBeNull();
   expect(summary.textContent).toContain('پنجاب');
   const headings = [...summary.querySelectorAll('dt')].map(el => el.textContent);
@@ -131,6 +151,7 @@ test('Reporter must select a city even when a tehsil is already selected', async
   await input('province', valid.province); await input('district', valid.district);
   const city = document.querySelector('[name="city"]'); expect(city.disabled).toBe(false); expect(city.required).toBe(true);
   for (const name of ['name', 'father_name', 'phone', 'cnic', 'address', 'tehsil']) await input(name, valid[name]);
+  await attachPhoto();
   await review(); expect(document.querySelector('.application-review')).toBeNull(); expect(city.getAttribute('aria-invalid')).toBe('true'); expect(document.activeElement.name).toBe('city');
   await input('city', valid.city); await review(); expect(document.querySelector('.application-review').textContent).toContain(valid.city);
 });
@@ -144,6 +165,7 @@ test('Reporter can enter a city manually when the selected district has no city 
   await mount(); await input('role', 'رپورٹر'); await input('province', province.name); await input('district', district.name);
   const field = document.querySelector('[name="city"]'); expect(field.tagName).toBe('INPUT'); expect(field.disabled).toBe(false); expect(field.required).toBe(true);
   for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  await attachPhoto();
   await input('city', city); await review(); expect(document.querySelector('.application-review').textContent).toContain(city);
 });
 
@@ -171,6 +193,7 @@ test('city suggestions allow unlisted towns without claiming they are verified',
   expect([...document.querySelectorAll('#apply-city-options option')].map(option => option.value)).toContain('Lahore');
   const city = 'My Town'; expect(validateApplication({ ...valid, city })).toEqual({});
   for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  await attachPhoto();
   await input('city', city); await review();
   expect(document.querySelector('.application-review').textContent).toContain(city);
 });
