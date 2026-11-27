@@ -5,6 +5,8 @@ import { articleAuthor, articleMetadata, articleSchema, jsonLd, metadataFor, SIT
 import { getFeed, getArticle, pageNumber, routeSlug } from '../src/lib/news';
 import sitemap from '../src/app/sitemap';
 import robots from '../src/app/robots';
+import { metadata as applyMetadata } from '../src/app/apply/page';
+import { generateMetadata as tagMetadata } from '../src/app/(news)/tag/[slug]/page';
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 const post = { _id: 'a1', slug: 'پاکستان-کی-خبر-a1', title: 'پاکستان کی خبر', article: '<p>تفصیل &amp; مزید خبر</p>', thumbnailImage: 'https://res.cloudinary.com/example/image.webp', dateandtime: '2026-11-06T08:00:00Z', tags: [{ id: 't1', slug: 'pakistan', name: 'پاکستان', legacy_category: 'pakistan-news' }] };
@@ -21,9 +23,47 @@ test('pagination rejects malformed or unsafe offsets', () => { for (const value 
 test('feed forwards encoded Urdu search, tag and page offset to the shared API', async () => { let seen; globalThis.fetch = async url => { seen = new URL(url); return Response.json({ posts: [post], totalCount: 13 }); }; expect((await getFeed(12, 12, 'pakistan', 'پاکستان & دنیا')).posts).toHaveLength(1); expect(seen.searchParams.get('skip')).toBe('12'); expect(seen.searchParams.get('query')).toBe('پاکستان & دنیا'); expect(seen.searchParams.get('tag')).toBe('pakistan'); });
 test('API failures retain status so missing articles become real 404 responses', async () => { globalThis.fetch = async () => new Response('', { status: 404 }); await expect(getArticle('missing')).rejects.toMatchObject({ status: 404 }); });
 test('malformed feed is rejected at the API boundary', async () => { globalThis.fetch = async () => Response.json({ posts: [{ title: 'missing id' }], totalCount: 1 }); await expect(getFeed()).rejects.toThrow('Invalid news response'); });
-test('sitemap includes all pages of published articles, not private routes', async () => {
-  const seen = []; globalThis.fetch = async url => { const parsed = new URL(url); if (parsed.pathname === '/api/tags') return Response.json({ tags: post.tags }); const offset = Number(parsed.searchParams.get('skip')); seen.push(offset); const posts = Array.from({ length: offset === 0 ? 100 : 1 }, (_, index) => ({ ...post, _id: String(index + offset), slug: 'خبر-' + (index + offset) })); return Response.json({ posts, totalCount: 101 }); };
-  const result = await sitemap(); expect(seen).toEqual([0, 100]); expect(result.filter(row => row.url.includes('/news/'))).toHaveLength(101); expect(result.some(row => /\/admin|\/search|\/live/.test(row.url))).toBe(false); expect(result.some(row => row.url.endsWith('/tag/pakistan'))).toBe(true);
+test('sitemap filters short posts, omits tags and apply, includes lastModified, and sorts newest first', async () => {
+  const longArticle = `<p>${'پاکستان میں اہم معاشی و تعلیمی پیشرفت اور سرکاری اعلامیہ تفصیلات کے ساتھ جاری کیا گیا ہے۔ '.repeat(12)}</p>`;
+  const seen = [];
+  globalThis.fetch = async url => {
+    const parsed = new URL(url);
+    const offset = Number(parsed.searchParams.get('skip'));
+    seen.push(offset);
+    if (offset === 0) {
+      const posts = Array.from({ length: 100 }, (_, index) => ({
+        ...post,
+        _id: String(index),
+        slug: 'خبر-' + index,
+        dateandtime: new Date(Date.UTC(2026, 10, 27) - index * 3600_000).toISOString(),
+        article: longArticle,
+      }));
+      return Response.json({ posts, totalCount: 102 });
+    }
+    return Response.json({
+      posts: [
+        { ...post, _id: '100', slug: 'خبر-100', dateandtime: '2026-11-28T10:00:00Z', article: longArticle },
+        { ...post, _id: '101', slug: 'short-101', dateandtime: '2026-11-29T10:00:00Z', article: '<p>مختصر خبر</p>' },
+      ],
+      totalCount: 102,
+    });
+  };
+  const result = await sitemap();
+  expect(seen).toEqual([0, 100]);
+  const newsRows = result.filter(row => row.url.includes('/news/'));
+  expect(newsRows).toHaveLength(101);
+  expect(newsRows[0].url).toContain(encodeURIComponent('خبر-100'));
+  expect(result.some(row => row.url.includes('short-101'))).toBe(false);
+  expect(result.some(row => /\/admin|\/search|\/live|\/apply|\/tag\//.test(row.url))).toBe(false);
+  expect(result.every(row => row.lastModified instanceof Date && !Number.isNaN(row.lastModified.getTime()))).toBe(true);
+});
+test('tag and apply routes set noindex follow robots metadata', async () => {
+  expect(applyMetadata.robots).toMatchObject({ index: false, follow: true });
+  globalThis.fetch = async url => new URL(url).pathname.startsWith('/api/tags/')
+    ? Response.json({ tag: post.tags[0] })
+    : Response.json({ posts: [post], totalCount: 1 });
+  const meta = await tagMetadata({ params: Promise.resolve({ slug: 'pakistan' }), searchParams: Promise.resolve({}) });
+  expect(meta.robots).toMatchObject({ index: false, follow: true });
 });
 test('sitemap failure never publishes a misleading partial article list', async () => { globalThis.fetch = async url => new URL(url).pathname === '/api/tags' ? Response.json({ tags: [] }) : Response.json({ posts: [], totalCount: 10 }); await expect(sitemap()).rejects.toThrow('partial sitemap'); });
 test('robots advertises canonical sitemap and excludes private and duplicate search URLs', () => {
@@ -33,9 +73,11 @@ test('robots advertises canonical sitemap and excludes private and duplicate sea
   const googlebot = rules.find(rule => rule.userAgent === 'Googlebot');
   const adsense = rules.find(rule => rule.userAgent === 'Mediapartners-Google');
   expect(result.sitemap).toBe(SITE_ORIGIN + '/sitemap.xml');
+  expect(result.host).toBeUndefined();
+  expect(googlebot).toBeUndefined();
+  expect(wildcard.allow).toEqual(['/', '/news/']);
   expect(wildcard.disallow).toContain('/admin');
   expect(wildcard.disallow).toContain('/search');
-  expect(googlebot.allow).toContain('/news/');
   expect(adsense.allow).toBe('/');
 });
 
