@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { metadataFor } from '../../../lib/seo';
+import { ceoPersonSchema, CONTACT_EMAIL, jsonLd, metadataFor } from '../../../lib/seo';
 
 export const metadata = metadataFor(
   'About Us',
@@ -10,6 +10,7 @@ export const metadata = metadataFor(
 export default function AboutPage() {
   return (
     <div className="legal-page news-container" dir="ltr" lang="en">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ceoPersonSchema()) }} />
       <article className="legal-card">
         <p className="legal-kicker">96 News HD · ہر خبر باوثوق</p>
         <h1>About 96 News HD</h1>
@@ -75,6 +76,35 @@ export default function AboutPage() {
               Kashmir, and Gilgit-Baltistan. Official press credentials are verified online via{' '}
               <a href="https://profile.96newshd.com">profile.96newshd.com</a>.
             </p>
+            <div id="ceo" className="contact-box">
+              <h3>Chief Executive Officer (CEO)</h3>
+              <div className="contact-item">
+                <strong>Name</strong>
+                <span>Rana Manzoor Ahmad Farooqi</span>
+              </div>
+              <div className="contact-item">
+                <strong>Designation &amp; Organization</strong>
+                <span>Chief Executive Officer (CEO), 96 News HD Pakistan LIMITED</span>
+              </div>
+              <div className="contact-item">
+                <strong>Responsibilities</strong>
+                <span>
+                  Oversees executive leadership, editorial independence, multi-source verification policy, and national
+                  bureau coordination across Pakistan.
+                </span>
+              </div>
+              <div className="contact-item">
+                <strong>Head Office</strong>
+                <span>Central Newsroom Bureau, Lahore, Punjab, Pakistan</span>
+              </div>
+              <div className="contact-item">
+                <strong>Official Contact</strong>
+                <div className="contact-links">
+                  <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+                  <a href="tel:+923008687435">0300-8687435</a>
+                </div>
+              </div>
+            </div>
             <p>
               Want to reach our newsroom or submit a story tip? Visit our <Link href="/contact">Contact Us</Link> page or apply to join
               our reporting network at <a href="/apply">/apply</a>.

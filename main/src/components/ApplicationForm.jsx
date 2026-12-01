@@ -7,7 +7,7 @@ import { applyCopy } from '../lib/apply-copy';
 export default function ApplicationForm({ onContinue, initialData = emptyApplication, initialPhoto = null, roles = [], language = 'en' }) {
   const t = applyCopy[language] || applyCopy.en;
   const labels = t.labels;
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState(() => ({ ...emptyApplication, ...initialData }));
   const [errors, setErrors] = useState({});
   const [photo, setPhoto] = useState(initialPhoto);
   const [photoPreview, setPhotoPreview] = useState(() => initialPhoto ? URL.createObjectURL(initialPhoto) : '');
@@ -28,7 +28,7 @@ export default function ApplicationForm({ onContinue, initialData = emptyApplica
 
   function change(event) {
     const { name, value } = event.target;
-    if (['name', 'father_name', 'address', 'city'].includes(name) && URDU_SCRIPT_REGEX.test(value)) {
+    if (['name', 'father_name', 'qualification', 'address', 'city'].includes(name) && URDU_SCRIPT_REGEX.test(value)) {
       const cleaned = stripUrduCharacters(value);
       event.target.value = cleaned;
       setData(previous => changeApplication(previous, name, cleaned, roles));
@@ -91,9 +91,11 @@ export default function ApplicationForm({ onContinue, initialData = emptyApplica
       <fieldset><legend>{t.personalLegend}</legend><p className="application-english-note">{t.englishOnlyNotice}</p><div className="application-fields">
         <div className="application-field"><label htmlFor="apply-name">{labels.name}<span className="application-required">{t.required}</span></label><input id="apply-name" name="name" autoComplete="name" maxLength={100} required dir="ltr" lang="en" placeholder="Enter full name in English" value={data.name} onChange={change} {...errorProps('name')} />{errorMessage('name')}</div>
         <div className="application-field"><label htmlFor="apply-father_name">{labels.father_name}<span className="application-required">{t.required}</span></label><input id="apply-father_name" name="father_name" autoComplete="off" maxLength={100} required dir="ltr" lang="en" placeholder="Enter father’s full name in English" value={data.father_name} onChange={change} {...errorProps('father_name')} />{errorMessage('father_name')}</div>
+        <div className="application-field"><label htmlFor="apply-date_of_birth">{labels.date_of_birth}<span className="application-required">{t.required}</span></label><input id="apply-date_of_birth" name="date_of_birth" type="date" autoComplete="bday" required dir="ltr" value={data.date_of_birth} onChange={change} {...errorProps('date_of_birth')} />{errorMessage('date_of_birth')}</div>
         <div className="application-field"><label htmlFor="apply-phone">{labels.phone}<span className="application-required">{t.required}</span></label><input id="apply-phone" name="phone" type="tel" autoComplete="tel" maxLength={25} required dir="ltr" placeholder="03001234567" value={data.phone} onChange={change} {...errorProps('phone')} />{errorMessage('phone')}</div>
         <div className="application-field"><label htmlFor="apply-cnic">{labels.cnic}<span className="application-required">{t.required}</span></label><input id="apply-cnic" name="cnic" inputMode="numeric" autoComplete="off" maxLength={15} required dir="ltr" placeholder="35202-1234567-1" value={data.cnic} onChange={change} {...errorProps('cnic')} />{errorMessage('cnic')}</div>
         <div className="application-field application-wide"><label htmlFor="apply-address">{labels.address}<span className="application-required">{t.required}</span></label><textarea id="apply-address" name="address" autoComplete="street-address" maxLength={500} rows={3} required dir="ltr" lang="en" placeholder="e.g. House 61, Street 1, F-8 Markaz, Islamabad" value={data.address} onChange={change} {...errorProps('address')} />{errorMessage('address')}</div>
+        <div className="application-field application-wide"><label htmlFor="apply-qualification">{labels.qualification}<span className="application-optional">{t.optional}</span></label><input id="apply-qualification" name="qualification" maxLength={100} dir="ltr" lang="en" placeholder="e.g. Matric, Intermediate, BA / BS, MA" value={data.qualification} onChange={change} {...errorProps('qualification')} />{errorMessage('qualification')}</div>
       </div></fieldset>
       {(locationLevel !== 'province' || !fixedProvince) && <fieldset><legend>{t.areaLegend}</legend>
         <p className="application-help" id="apply-location-hint">{t.areaHints[locationLevel] || t.areaHints.all}</p>
@@ -117,6 +119,6 @@ export default function ApplicationForm({ onContinue, initialData = emptyApplica
       <div className="application-actions"><button type="submit" className="news-button">{t.reviewButton}<ArrowRight size={18} /></button><p>{t.reviewHelp}</p></div>
       </>}
     </form>
-    {reviewed && <section className="application-review" aria-labelledby="application-review-title"><h2 ref={reviewRef} tabIndex={-1} id="application-review-title">{t.reviewTitle}</h2><p className="application-notice" role="status">{onContinue ? t.reviewReadyNotice : t.reviewUnavailableNotice}</p><dl>{Object.entries(labels).filter(([key]) => !['province', 'district', 'tehsil', 'city'].includes(key)).map(([key, label]) => <div key={key}><dt>{label}</dt><dd><bdi dir={key === 'phone' || key === 'cnic' ? 'ltr' : 'auto'}>{key === 'designationArea' ? applicationDesignationArea(data, roles) : (key === 'role' ? applicationRoleLabel(data[key], language) : data[key]) || t.notProvided}</bdi></dd></div>)}{selectedFee !== null && <div><dt>{t.feeRowLabel}</dt><dd><bdi dir="ltr">PKR {selectedFee.toLocaleString()}</bdi></dd></div>}<div><dt>{t.photoRowLabel}</dt><dd dir="auto">{photo?.name || t.noPhoto}</dd></div></dl><div className="application-actions"><button type="button" className="application-edit" onClick={edit}><Pencil size={17} />{t.editDetails}</button><button type="button" className="news-button" disabled={!onContinue} onClick={() => onContinue?.(data, photo)}>{t.continueAccount}</button></div></section>}
+    {reviewed && <section className="application-review" aria-labelledby="application-review-title"><h2 ref={reviewRef} tabIndex={-1} id="application-review-title">{t.reviewTitle}</h2><p className="application-notice" role="status">{onContinue ? t.reviewReadyNotice : t.reviewUnavailableNotice}</p><dl>{Object.entries(labels).filter(([key]) => !['province', 'district', 'tehsil', 'city'].includes(key)).map(([key, label]) => <div key={key}><dt>{label}</dt><dd><bdi dir={['phone', 'cnic', 'date_of_birth'].includes(key) ? 'ltr' : 'auto'}>{key === 'designationArea' ? applicationDesignationArea(data, roles) : (key === 'role' ? applicationRoleLabel(data[key], language) : data[key]) || t.notProvided}</bdi></dd></div>)}{selectedFee !== null && <div><dt>{t.feeRowLabel}</dt><dd><bdi dir="ltr">PKR {selectedFee.toLocaleString()}</bdi></dd></div>}<div><dt>{t.photoRowLabel}</dt><dd dir="auto">{photo?.name || t.noPhoto}</dd></div></dl><div className="application-actions"><button type="button" className="application-edit" onClick={edit}><Pencil size={17} />{t.editDetails}</button><button type="button" className="news-button" disabled={!onContinue} onClick={() => onContinue?.(data, photo)}>{t.continueAccount}</button></div></section>}
   </>;
 }

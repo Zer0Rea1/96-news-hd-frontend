@@ -1,11 +1,17 @@
 import { afterEach, expect, test } from 'bun:test';
 import { sanitizeArticle, articleText } from '../src/utils/article';
 import { matchesCategory, postPath, publishedDate } from '../src/data/categories';
-import { articleAuthor, articleMetadata, articleSchema, jsonLd, metadataFor, SITE_ORIGIN } from '../src/lib/seo';
+import { articleAuthor, articleMetadata, articleSchema, ceoPersonSchema, jsonLd, metadataFor, SITE_ORIGIN } from '../src/lib/seo';
 import { getFeed, getArticle, pageNumber, routeSlug } from '../src/lib/news';
 import sitemap from '../src/app/sitemap';
 import robots from '../src/app/robots';
+import { renderToStaticMarkup } from 'react-dom/server';
+import nextConfig from '../next.config.mjs';
+import AboutPage from '../src/app/(news)/about/page';
 import { metadata as applyMetadata } from '../src/app/apply/page';
+import { metadata as homeMetadata } from '../src/app/(news)/page';
+import CategoryPage, { generateMetadata as categoryMetadata } from '../src/app/(news)/page/[slug]/page';
+import ArticlePage, { generateMetadata as articlePageMetadata } from '../src/app/(news)/news/[slug]/page';
 import { generateMetadata as tagMetadata } from '../src/app/(news)/tag/[slug]/page';
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
@@ -53,6 +59,10 @@ test('sitemap filters short posts, omits tags and apply, includes lastModified, 
   const newsRows = result.filter(row => row.url.includes('/news/'));
   expect(newsRows).toHaveLength(101);
   expect(newsRows[0].url).toContain(encodeURIComponent('خبر-100'));
+  expect(result.filter(row => row.url.includes('/page/')).map(row => row.url)).toEqual([
+    'https://www.96newshd.com/page/latest-news',
+    'https://www.96newshd.com/page/pakistan-news',
+  ]);
   expect(result.some(row => row.url.includes('short-101'))).toBe(false);
   expect(result.some(row => /\/admin|\/search|\/live|\/apply|\/tag\//.test(row.url))).toBe(false);
   expect(result.every(row => row.lastModified instanceof Date && !Number.isNaN(row.lastModified.getTime()))).toBe(true);
@@ -89,4 +99,66 @@ test('articleAuthor normalizes blank or legacy desk names and updates schema aut
   expect(articleAuthor({ ...post, authorname: 'Rana Manzoor' })).toBe('Rana Manzoor');
   expect(articleSchema({ ...post, authorname: '96 نیوز ایچ ڈی' }).author).toEqual({ '@type': 'Organization', name: '96 News Desk', url: SITE_ORIGIN });
   expect(articleSchema({ ...post, authorname: 'Rana Manzoor' }).author).toEqual({ '@type': 'Person', name: 'Rana Manzoor', url: SITE_ORIGIN });
+});
+
+test('non-www redirects permanently (308) and root homepage keeps exact www canonical', async () => {
+  const rules = await nextConfig.redirects();
+  expect(rules).toEqual(expect.arrayContaining([
+    expect.objectContaining({ source: '/:path*', has: [{ type: 'host', value: '96newshd.com' }], destination: 'https://www.96newshd.com/:path*', permanent: true }),
+    expect.objectContaining({ source: '/:path*', has: [{ type: 'header', key: 'x-forwarded-host', value: '96newshd.com' }], destination: 'https://www.96newshd.com/:path*', permanent: true }),
+  ]));
+  expect(homeMetadata.alternates.canonical).toBe('https://www.96newshd.com/');
+});
+
+test('category hub sets index on page 1, noindex on page 2+, Urdu summary, and 15+ article links', async () => {
+  const posts = Array.from({ length: 24 }, (_, i) => ({ ...post, _id: 'p' + i, slug: `پاکستان-${i}`, title: `خبر ${i}` }));
+  globalThis.fetch = async () => Response.json({ posts, totalCount: 48 });
+  const page1Meta = await categoryMetadata({ params: Promise.resolve({ slug: 'pakistan-news' }), searchParams: Promise.resolve({}) });
+  expect(page1Meta.robots.index).toBe(true);
+  expect(page1Meta.alternates.canonical).toBe('https://www.96newshd.com/page/pakistan-news');
+  const page2Meta = await categoryMetadata({ params: Promise.resolve({ slug: 'pakistan-news' }), searchParams: Promise.resolve({ page: '2' }) });
+  expect(page2Meta.robots).toMatchObject({ index: false, follow: true });
+  expect(page2Meta.alternates.canonical).toBe('https://www.96newshd.com/page/pakistan-news?page=2');
+  const html = renderToStaticMarkup(await CategoryPage({ params: Promise.resolve({ slug: 'pakistan-news' }), searchParams: Promise.resolve({}) }));
+  expect(html).toContain('class="page-description"');
+  expect(html.match(/href="\/news\//g)?.length).toBe(24);
+});
+
+test('legacy 24-char ObjectId redirects permanently (308) or 404s, and articles render related news links', async () => {
+  const oid = '671f000000000000000000ab';
+  globalThis.fetch = async url => new URL(url).pathname.endsWith('/' + oid)
+    ? Response.json({ post })
+    : Response.json({ posts: [post], totalCount: 1 });
+  let redirectError;
+  try { await articlePageMetadata({ params: Promise.resolve({ slug: oid.toUpperCase() }) }); } catch (e) { redirectError = e; }
+  expect(redirectError?.digest).toContain(';replace;' + postPath(post) + ';308;');
+
+  globalThis.fetch = async () => new Response('', { status: 404 });
+  let notFoundError;
+  try { await articlePageMetadata({ params: Promise.resolve({ slug: oid }) }); } catch (e) { notFoundError = e; }
+  expect(notFoundError?.digest).toContain('404');
+
+  const relatedPosts = Array.from({ length: 6 }, (_, i) => ({ ...post, _id: 'rel-' + i, slug: `متعلقہ-${i}`, title: `متعلقہ خبر ${i}` }));
+  globalThis.fetch = async url => new URL(url).pathname.includes('/api/posts/')
+    ? Response.json({ post })
+    : Response.json({ posts: relatedPosts, totalCount: 6 });
+  const html = renderToStaticMarkup(await ArticlePage({ params: Promise.resolve({ slug: post.slug }) }));
+  expect(html).toContain('متعلقہ خبریں');
+  expect(html).toContain(postPath(relatedPosts[0]));
+});
+
+test('about page includes CEO Person schema markup and visible CEO details', () => {
+  const person = ceoPersonSchema();
+  expect(person['@type']).toBe('Person');
+  expect(person.name).toBe('Rana Manzoor Ahmad Farooqi');
+  expect(person.jobTitle).toBe('Chief Executive Officer (CEO)');
+  expect(person.email).toBe('mailto:contact@96newshd.com');
+  expect(person.mainEntityOfPage).toBe(SITE_ORIGIN + '/about');
+  expect(person.worksFor).toMatchObject({ '@type': 'NewsMediaOrganization', name: '96 News HD', url: SITE_ORIGIN });
+  const html = renderToStaticMarkup(<AboutPage />);
+  expect(html).toContain('application/ld+json');
+  expect(html).toContain('"@type":"Person"');
+  expect(html).toContain('contact@96newshd.com');
+  expect(html).toContain('Rana Manzoor Ahmad Farooqi');
+  expect(html).toContain('Central Newsroom Bureau, Lahore, Punjab, Pakistan');
 });

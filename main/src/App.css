@@ -146,9 +146,10 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
 .listing-page { padding-block: 24px 65px; }
 .breadcrumbs { display: flex; align-items: center; gap: 13px; color: var(--muted); font-size: 16px; margin-bottom: 24px; }
 .breadcrumbs a:hover { color: var(--accent); }
-.page-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--ink); margin-bottom: 30px; padding-bottom: 20px; }
+.page-heading { border-bottom: 2px solid var(--ink); margin-bottom: 30px; padding-bottom: 20px; }
 .page-kicker { color: var(--accent); font-size: 15px; }
 .page-heading h1 { font-size: 42px; line-height: 1.8; font-weight: 700; }
+.page-description { margin-top: 8px; color: var(--muted); font-size: 19px; line-height: 1.9; max-width: 72ch; }
 .news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 38px 28px; }
 .news-grid .story-excerpt { font-size: 18px; }
 .news-grid .news-card h2 { font-size: 26px; }
@@ -221,7 +222,8 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
 .legal-body a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .contact-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; margin-top: 20px; }
 .contact-box { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 22px; display: grid; gap: 16px; align-content: start; }
-.contact-box h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.legal-body .contact-box { margin-block: 16px; }
+.contact-box h2, .contact-box h3 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
 .contact-item strong { display: block; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .contact-item span, .contact-item a { font-size: 16px; }
 .contact-links { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 2px; }
@@ -350,6 +352,10 @@ html:has(.mobile-menu[open]) { overflow: hidden; }
 
 .article-tags { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-block: 2rem; }
 .article-tags a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.3em; }
+.related-news { margin-top: 48px; padding-top: 32px; border-top: 2px solid var(--line); }
+.related-news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+@media (max-width: 1100px) { .related-news-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .related-news-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 
 /* App download promotion banner */
 .app-download-banner {

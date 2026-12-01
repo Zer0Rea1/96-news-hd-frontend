@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { metadataFor } from '../../../lib/seo';
+import { CONTACT_EMAIL, metadataFor } from '../../../lib/seo';
 
 export const metadata = metadataFor(
   'Terms & Conditions',
@@ -76,7 +76,7 @@ export default function TermsPage() {
             <h2>6. Contact</h2>
             <p>
               Questions regarding these Terms may be sent via our <Link href="/contact">Contact Us</Link> page or emailed to{' '}
-              <a href="mailto:azcodez9@gmail.com">azcodez9@gmail.com</a>.
+              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
             </p>
           </section>
         </div>

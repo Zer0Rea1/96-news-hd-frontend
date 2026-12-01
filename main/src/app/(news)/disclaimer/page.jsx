@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { metadataFor } from '../../../lib/seo';
+import { CONTACT_EMAIL, metadataFor } from '../../../lib/seo';
 
 export const metadata = metadataFor(
   'Disclaimer & Editorial Policy',
@@ -56,7 +56,7 @@ export default function DisclaimerPage() {
             <ul>
               <li>
                 <strong>Email:</strong> Send the article URL, the specific statement in question, and supporting verification
-                to <a href="mailto:azcodez9@gmail.com">azcodez9@gmail.com</a>.
+                to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
               </li>
               <li>
                 <strong>Online Form / Phone / WhatsApp:</strong> Submit a correction request via our{' '}

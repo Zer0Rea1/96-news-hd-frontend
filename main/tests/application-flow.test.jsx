@@ -38,7 +38,7 @@ afterEach(async () => { if (root) await act(async () => root.unmount()); root = 
 test('signup persists the form before Auth, keeps passwords out of the form API and resumes after verification', async () => {
   const div = document.createElement('div'); document.body.append(div); root = createRoot(div); await act(async () => root.render(<ApplicationFlow />));
   await input('role', role.name);
-  for (const [name, value] of Object.entries({ name: 'Test applicant', father_name: 'Test Father', phone: '03001234567', cnic: '35202-1234567-1', address: 'Private address', province: 'Punjab', district: 'Lahore', city: 'Lahore' })) await input(name, value);
+  for (const [name, value] of Object.entries({ name: 'Test applicant', father_name: 'Test Father', date_of_birth: '1995-05-15', phone: '03001234567', cnic: '35202-1234567-1', address: 'Private address', qualification: 'BS Journalism', province: 'Punjab', district: 'Lahore', city: 'Lahore' })) await input(name, value);
   await attachPhoto();
   await submit(); await click('Continue to account');
   await input('member-email', 'applicant@example.test'); await input('member-password', 'password-test-only'); await input('member-confirm', 'different-password'); await submit();
@@ -70,7 +70,7 @@ test('verified user returns in a new tab and resumes the server-saved form witho
 test('Google sign-in saves draft and restores step 2 if user returns without signing in', async () => {
  const div = document.createElement('div'); document.body.append(div); root = createRoot(div); await act(async () => root.render(<ApplicationFlow />));
  await input('role', role.name);
- for (const [name, value] of Object.entries({ name: 'Google Applicant', father_name: 'Father', phone: '03001234567', cnic: '35202-1234567-1', address: 'Private address', province: 'Punjab', district: 'Lahore', city: 'Lahore' })) await input(name, value);
+ for (const [name, value] of Object.entries({ name: 'Google Applicant', father_name: 'Father', date_of_birth: '1995-05-15', phone: '03001234567', cnic: '35202-1234567-1', address: 'Private address', province: 'Punjab', district: 'Lahore', city: 'Lahore' })) await input(name, value);
  await attachPhoto();
  await submit(); await click('Continue to account');
  await click('Continue with Google');

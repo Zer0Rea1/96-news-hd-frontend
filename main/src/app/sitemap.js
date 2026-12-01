@@ -41,15 +41,16 @@ export default async function sitemap() {
     { url: SITE_ORIGIN + '/disclaimer', lastModified: LEGAL_LAST_MODIFIED, priority: 0.4 },
   ];
 
-  const categoryRoutes = categories.map(category => {
+  const categoryRoutes = categories.flatMap(category => {
     const newestInCategory = posts.find(post => matchesCategory(post, category.slug));
-    const lastModified = validDate(newestInCategory?.updated_at || newestInCategory?.dateandtime) || latestModified;
-    return {
+    if (!newestInCategory) return [];
+    const lastModified = validDate(newestInCategory.updated_at || newestInCategory.dateandtime) || latestModified;
+    return [{
       url: SITE_ORIGIN + '/page/' + category.slug,
       lastModified,
       changeFrequency: 'hourly',
       priority: 0.8,
-    };
+    }];
   });
 
   const articleRoutes = posts

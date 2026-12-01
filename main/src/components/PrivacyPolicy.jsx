@@ -1,3 +1,5 @@
+import { CONTACT_EMAIL } from '../lib/seo';
+
 export default function PrivacyPolicy() {
   return (
     <div className="legal-page news-container" dir="ltr" lang="en">
@@ -141,7 +143,7 @@ export default function PrivacyPolicy() {
             <ul>
               <li><strong>Organization:</strong> 96 News HD Pakistan LIMITED (www.96newshd.com · 96 News HD App)</li>
               <li><strong>Chief Executive Officer (CEO):</strong> Rana Manzoor Ahmad Farooqi</li>
-              <li><strong>Editorial &amp; Privacy Email:</strong> <a href="mailto:azcodez9@gmail.com">azcodez9@gmail.com</a></li>
+              <li><strong>Editorial &amp; Privacy Email:</strong> <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>
               <li><strong>Phone / Office Desk:</strong> <a href="tel:+923008687435">0300-8687435</a> · <strong>WhatsApp:</strong> <a href="https://wa.me/923138687435" target="_blank" rel="noopener noreferrer">0313-8687435</a></li>
             </ul>
           </section>

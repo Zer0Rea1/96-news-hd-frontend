@@ -1,5 +1,5 @@
 import ContactForm from '../../../components/ContactForm';
-import { metadataFor } from '../../../lib/seo';
+import { CONTACT_EMAIL, metadataFor } from '../../../lib/seo';
 
 export const metadata = metadataFor(
   'Contact Us',
@@ -24,7 +24,7 @@ export default function ContactPage() {
             </div>
             <div className="contact-item">
               <strong>Official Email</strong>
-              <a href="mailto:azcodez9@gmail.com">azcodez9@gmail.com</a>
+              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
             </div>
             <div className="contact-item">
               <strong>Phone Number</strong>

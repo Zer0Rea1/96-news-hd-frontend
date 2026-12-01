@@ -19,7 +19,7 @@ export function applicationDesignationArea(data, roles = []) {
   if (level === 'province') return data.province === 'Punjab' ? 'پنجاب' : data.province;
   return (data[level === 'all' ? 'city' : level] || '').trim();
 }
-export const emptyApplication = { name: '', father_name: '', phone: '', cnic: '', address: '', province: '', district: '', tehsil: '', city: '', role: '' };
+export const emptyApplication = { name: '', father_name: '', date_of_birth: '', qualification: '', phone: '', cnic: '', address: '', province: '', district: '', tehsil: '', city: '', role: '' };
 
 export function changeApplication(data, name, value, roles = []) {
   const next = { ...data, [name]: value };
@@ -46,6 +46,17 @@ export function stripUrduCharacters(value) {
   return String(value || '').replace(new RegExp(URDU_SCRIPT_REGEX.source, 'g'), '');
 }
 
+export function validBirthDate(value, now = new Date()) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
+  if (!match) return { valid: false, adult: false };
+  const [, y, m, d] = match.map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d || y < 1920) return { valid: false, adult: false };
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const cutoff = new Date(Date.UTC(now.getUTCFullYear() - 18, now.getUTCMonth(), now.getUTCDate()));
+  return { valid: date <= today, adult: date <= cutoff };
+}
+
 export function validateApplication(data, roles = [], language = 'en') {
   const ur = language === 'ur';
   const errors = {};
@@ -55,6 +66,13 @@ export function validateApplication(data, roles = [], language = 'en') {
   else if (!isEnglishDetail(data.father_name)) errors.father_name = englishErr;
   if (!data.name.trim() || data.name.trim().length > 100) errors.name = ur ? 'اپنا پورا نام انگریزی میں لکھیں۔' : 'Enter your full name.';
   else if (!isEnglishDetail(data.name)) errors.name = englishErr;
+  const birth = validBirthDate(data.date_of_birth);
+  if (!String(data.date_of_birth || '').trim() || !birth.valid) errors.date_of_birth = ur ? 'اپنی درست تاریخِ پیدائش منتخب کریں۔' : 'Enter a valid date of birth.';
+  else if (!birth.adult) errors.date_of_birth = ur ? 'درخواست دینے کے لیے عمر کم از کم 18 سال ہونا ضروری ہے۔' : 'Applicants must be at least 18 years old.';
+  if (data.qualification?.trim()) {
+    if (data.qualification.trim().length > 100) errors.qualification = ur ? 'تعلیمی قابلیت 100 حروف سے کم رکھیں۔' : 'Keep qualification within 100 characters.';
+    else if (!isEnglishDetail(data.qualification)) errors.qualification = englishErr;
+  }
   if (!/^\+?\d{7,15}$/.test(data.phone.replace(/[\s()-]/g, ''))) errors.phone = ur ? 'درست موبائل نمبر لکھیں، مثلاً 03001234567۔' : 'Enter a valid phone number, such as 03001234567.';
   if (!/^(?:\d{13}|\d{5}-\d{7}-\d)$/.test(data.cnic.trim())) errors.cnic = ur ? '13 ہندسوں کا درست شناختی کارڈ نمبر لکھیں۔' : 'Enter a valid 13-digit CNIC number.';
   if (!data.address.trim() || data.address.trim().length > 500) errors.address = ur ? 'اپنے گھر کا پتہ انگریزی میں لکھیں۔' : 'Enter your home address.';

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { CONTACT_EMAIL } from '../lib/seo';
 
 export default function ContactForm() {
   const [name, setName] = useState('');
@@ -9,7 +10,7 @@ export default function ContactForm() {
   const [message, setMessage] = useState('');
   const [sent, setSent] = useState(false);
 
-  const mailtoHref = `mailto:azcodez9@gmail.com?subject=${encodeURIComponent(`[96 News HD - ${topic}] From ${name.trim() || 'Reader'}`)}&body=${encodeURIComponent(`Name: ${name.trim()}\nEmail: ${email.trim()}\nTopic: ${topic}\n\n${message.trim()}`)}`;
+  const mailtoHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`[96 News HD - ${topic}] From ${name.trim() || 'Reader'}`)}&body=${encodeURIComponent(`Name: ${name.trim()}\nEmail: ${email.trim()}\nTopic: ${topic}\n\n${message.trim()}`)}`;
 
   function submit(event) {
     event.preventDefault();
@@ -24,7 +25,7 @@ export default function ContactForm() {
           <strong>Your message is ready to send.</strong>
           <span>
             If your email app did not open automatically,{' '}
-            <a href={mailtoHref}>click here to email azcodez9@gmail.com</a>, call{' '}
+            <a href={mailtoHref}>click here to email {CONTACT_EMAIL}</a>, call{' '}
             <a href="tel:+923008687435">0300-8687435</a>, or send it on{' '}
             <a href="https://wa.me/923138687435" target="_blank" rel="noopener noreferrer">WhatsApp (0313-8687435)</a>.
           </span>

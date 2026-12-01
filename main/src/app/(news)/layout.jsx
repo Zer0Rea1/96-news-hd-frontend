@@ -7,7 +7,8 @@ import { SITE_ORIGIN, metadataFor } from '../../lib/seo';
 import '../../index.css';
 import '../../App.css';
 const urdu = Noto_Nastaliq_Urdu({ subsets: ['arabic'], variable: '--font-urdu', display: 'swap' });
-export const metadata = { metadataBase: new URL(SITE_ORIGIN), ...metadataFor('', '/') };
+const { alternates: _rootCanonical, ...baseMetadata } = metadataFor('', '/');
+export const metadata = { metadataBase: new URL(SITE_ORIGIN), ...baseMetadata };
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#bc1924' };
 export default function RootLayout({ children }) {
   const date = new Intl.DateTimeFormat('ur-PK', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Karachi' }).format(new Date());

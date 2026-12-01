@@ -6,7 +6,7 @@ import ApplicationForm from '../src/components/ApplicationForm';
 import ApplyPortal from '../src/components/ApplyPortal';
 import { applicationLocations, applicationPositions, applicationLocationLevel, applicationDesignationArea, applicationRoleProvinces, emptyApplication, changeApplication, validateApplication, validateApplicationPhoto } from '../src/lib/application';
 
-const valid = { ...emptyApplication, name: 'Test Applicant', father_name: 'Test Father', phone: '03001234567', cnic: '35202-1234567-1', address: 'House 12, Test Street, Lahore', province: 'Punjab', district: 'Lahore', role: applicationPositions[0] };
+const valid = { ...emptyApplication, name: 'Test Applicant', father_name: 'Test Father', date_of_birth: '1995-05-15', qualification: '', phone: '03001234567', cnic: '35202-1234567-1', address: 'House 12, Test Street, Lahore', province: 'Punjab', district: 'Lahore', role: applicationPositions[0] };
 const district = applicationLocations.find(p => p.name === valid.province).districts.find(d => d.name === valid.district);
 valid.tehsil = district.tehsils[0] || '';
 valid.city = district.cities[0] || '';
@@ -87,7 +87,7 @@ test.each([
   expect([...document.querySelectorAll('select')].map(el => el.name)).toEqual(fields);
   expect(document.querySelector('[name="district"]').disabled).toBe(true);
   if (fields.includes('tehsil')) expect(document.querySelector('[name="tehsil"]').disabled).toBe(true);
-  for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  for (const name of ['name', 'father_name', 'date_of_birth', 'phone', 'cnic', 'address']) await input(name, valid[name]);
   await input('province', valid.province);
   expect(document.querySelector('[name="district"]').disabled).toBe(false);
   expect(document.querySelector('[name="district"] option[value="Lahore"]')).not.toBeNull();
@@ -128,7 +128,7 @@ test.each(['چیف رپورٹر پنجاب', 'انچارج نمائندگان پ
   await mount(); await input('role', role);
   expect([...document.querySelectorAll('select')].map(el => el.name)).toEqual(['role']);
   expect([...document.querySelectorAll('legend')].map(el => el.textContent)).not.toContain('Designation area');
-  for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  for (const name of ['name', 'father_name', 'date_of_birth', 'phone', 'cnic', 'address']) await input(name, valid[name]);
   await attachPhoto();
   await review(); const summary = document.querySelector('.application-review'); expect(summary).not.toBeNull();
   expect(summary.textContent).toContain('پنجاب');
@@ -150,7 +150,7 @@ test('Reporter must select a city even when a tehsil is already selected', async
   expect(document.querySelector('[name="city"]').disabled).toBe(true);
   await input('province', valid.province); await input('district', valid.district);
   const city = document.querySelector('[name="city"]'); expect(city.disabled).toBe(false); expect(city.required).toBe(true);
-  for (const name of ['name', 'father_name', 'phone', 'cnic', 'address', 'tehsil']) await input(name, valid[name]);
+  for (const name of ['name', 'father_name', 'date_of_birth', 'phone', 'cnic', 'address', 'tehsil']) await input(name, valid[name]);
   await attachPhoto();
   await review(); expect(document.querySelector('.application-review')).toBeNull(); expect(city.getAttribute('aria-invalid')).toBe('true'); expect(document.activeElement.name).toBe('city');
   await input('city', valid.city); await review(); expect(document.querySelector('.application-review').textContent).toContain(valid.city);
@@ -164,7 +164,7 @@ test('Reporter can enter a city manually when the selected district has no city 
   expect(validateApplication({ ...valid, province: province.name, district: district.name, tehsil: '', city: 'x'.repeat(121) })).toHaveProperty('city');
   await mount(); await input('role', 'رپورٹر'); await input('province', province.name); await input('district', district.name);
   const field = document.querySelector('[name="city"]'); expect(field.tagName).toBe('INPUT'); expect(field.disabled).toBe(false); expect(field.required).toBe(true);
-  for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  for (const name of ['name', 'father_name', 'date_of_birth', 'phone', 'cnic', 'address']) await input(name, valid[name]);
   await attachPhoto();
   await input('city', city); await review(); expect(document.querySelector('.application-review').textContent).toContain(city);
 });
@@ -192,7 +192,7 @@ test('city suggestions allow unlisted towns without claiming they are verified',
   expect(document.querySelector('[name="city"]').getAttribute('list')).toBe('apply-city-options');
   expect([...document.querySelectorAll('#apply-city-options option')].map(option => option.value)).toContain('Lahore');
   const city = 'My Town'; expect(validateApplication({ ...valid, city })).toEqual({});
-  for (const name of ['name', 'father_name', 'phone', 'cnic', 'address']) await input(name, valid[name]);
+  for (const name of ['name', 'father_name', 'date_of_birth', 'phone', 'cnic', 'address']) await input(name, valid[name]);
   await attachPhoto();
   await input('city', city); await review();
   expect(document.querySelector('.application-review').textContent).toContain(city);
@@ -260,4 +260,28 @@ test('entered applicant details must be in English and block Urdu characters on 
   expect(document.getElementById('apply-name-error')?.textContent).toContain('انگریزی');
   await input('name', 'Asad Manzoor');
   expect(document.querySelector('[name="name"]').value).toBe('Asad Manzoor');
+});
+
+test('date of birth is required (18+) and qualification is optional in English', async () => {
+  expect(validateApplication({ ...valid, date_of_birth: '' })).toHaveProperty('date_of_birth');
+  expect(validateApplication({ ...valid, date_of_birth: '2000-02-30' })).toHaveProperty('date_of_birth');
+  expect(validateApplication({ ...valid, date_of_birth: '2015-01-01' })).toHaveProperty('date_of_birth');
+  expect(validateApplication({ ...valid, qualification: '' })).toEqual({});
+  expect(validateApplication({ ...valid, qualification: 'بی اے' })).toHaveProperty('qualification');
+  expect(validateApplication({ ...valid, qualification: 'BS Journalism' })).toEqual({});
+  await mount(); await input('role', valid.role);
+  expect(document.querySelector('[name="date_of_birth"]').required).toBe(true);
+  expect(document.querySelector('[name="qualification"]').required).toBe(false);
+  for (const [name, value] of Object.entries(valid)) if (!['role', 'date_of_birth', 'qualification'].includes(name)) await input(name, value);
+  await attachPhoto();
+  await review();
+  expect(document.querySelector('.application-review')).toBeNull();
+  expect(document.getElementById('apply-date_of_birth-error')).not.toBeNull();
+  await input('date_of_birth', valid.date_of_birth);
+  await input('qualification', 'بی');
+  expect(document.querySelector('[name="qualification"]').value).toBe('');
+  expect(document.getElementById('apply-qualification-error')?.textContent).toContain('English');
+  await input('qualification', 'BS Journalism');
+  await review();
+  expect(document.querySelector('.application-review')?.textContent).toContain('BS Journalism');
 });

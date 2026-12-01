@@ -43,7 +43,7 @@
 .application-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 22px; }
 .application-field { display: flex; flex-direction: column; min-width: 0; gap: 8px; }
 .application-field label { font-size: 18px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
-.application-required { color: #505761; font-size: 14px; font-weight: 400; white-space: nowrap; }
+.application-required, .application-optional { color: #505761; font-size: 14px; font-weight: 400; white-space: nowrap; }
 .application-field input, .application-field select, .application-field textarea { width: 100%; min-width: 0; min-height: 56px; border: 1px solid #858d98; border-radius: 6px; padding: 12px 14px; background: white; color: #20242a; caret-color: #a31524; }
 .application-field input::placeholder { color: #626a75; }
 .application-field textarea { resize: vertical; }
