@@ -1,5 +1,5 @@
 import { getFeed } from '../lib/news';
-import { SITE_ORIGIN } from '../lib/seo';
+import { CEO_PHOTOS, SITE_ORIGIN } from '../lib/seo';
 import { categories, matchesCategory, postPath } from '../data/categories';
 import { articleText } from '../utils/article';
 
@@ -34,7 +34,7 @@ export default async function sitemap() {
 
   const staticRoutes = [
     { url: SITE_ORIGIN + '/', lastModified: latestModified, changeFrequency: 'hourly', priority: 1.0 },
-    { url: SITE_ORIGIN + '/about', lastModified: LEGAL_LAST_MODIFIED, priority: 0.5 },
+    { url: SITE_ORIGIN + '/about', lastModified: new Date('2026-12-01T00:00:00Z'), priority: 0.5, images: CEO_PHOTOS.map(photo => SITE_ORIGIN + photo.src) },
     { url: SITE_ORIGIN + '/contact', lastModified: LEGAL_LAST_MODIFIED, priority: 0.5 },
     { url: SITE_ORIGIN + '/privacy-policy', lastModified: LEGAL_LAST_MODIFIED, priority: 0.4 },
     { url: SITE_ORIGIN + '/terms', lastModified: LEGAL_LAST_MODIFIED, priority: 0.4 },

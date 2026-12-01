@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { sanitizeArticle, articleText } from '../src/utils/article';
 import { matchesCategory, postPath, publishedDate } from '../src/data/categories';
-import { articleAuthor, articleMetadata, articleSchema, ceoPersonSchema, jsonLd, metadataFor, SITE_ORIGIN } from '../src/lib/seo';
+import { articleAuthor, articleMetadata, articleSchema, CEO_PHOTOS, ceoPersonSchema, jsonLd, metadataFor, organizationSchema, SITE_ORIGIN } from '../src/lib/seo';
 import { getFeed, getArticle, pageNumber, routeSlug } from '../src/lib/news';
 import sitemap from '../src/app/sitemap';
 import robots from '../src/app/robots';
@@ -149,16 +149,26 @@ test('legacy 24-char ObjectId redirects permanently (308) or 404s, and articles 
 
 test('about page includes CEO Person schema markup and visible CEO details', () => {
   const person = ceoPersonSchema();
+  const org = organizationSchema();
+  expect(org['@type']).toBe('NewsMediaOrganization');
+  expect(org.foundingDate).toBe('2019-01');
+  expect(org.founder).toMatchObject({ '@type': 'Person', name: 'Rana Manzoor Ahmad Farooqi' });
   expect(person['@type']).toBe('Person');
   expect(person.name).toBe('Rana Manzoor Ahmad Farooqi');
-  expect(person.jobTitle).toBe('Chief Executive Officer (CEO)');
+  expect(person.alternateName).toContain('Rana Manzoor Ahmad');
+  expect(person.jobTitle).toBe('Founder & Chief Executive Officer (CEO)');
   expect(person.email).toBe('mailto:contact@96newshd.com');
+  expect(person.image).toHaveLength(CEO_PHOTOS.length);
   expect(person.mainEntityOfPage).toBe(SITE_ORIGIN + '/about');
-  expect(person.worksFor).toMatchObject({ '@type': 'NewsMediaOrganization', name: '96 News HD', url: SITE_ORIGIN });
+  expect(person.worksFor).toMatchObject({ '@type': 'NewsMediaOrganization', name: '96 News HD', foundingDate: '2019-01', url: SITE_ORIGIN });
   const html = renderToStaticMarkup(<AboutPage />);
   expect(html).toContain('application/ld+json');
   expect(html).toContain('"@type":"Person"');
+  expect(html).toContain('"@type":"NewsMediaOrganization"');
   expect(html).toContain('contact@96newshd.com');
   expect(html).toContain('Rana Manzoor Ahmad Farooqi');
+  expect(html).toContain('January 2019');
+  expect(html).toContain('<figcaption>');
+  for (const photo of CEO_PHOTOS) expect(html).toContain(photo.src);
   expect(html).toContain('Central Newsroom Bureau, Lahore, Punjab, Pakistan');
 });

@@ -37,34 +37,79 @@ export function articleSchema(post) {
     publisher: { '@type': 'Organization', name: '96 News HD', url: SITE_ORIGIN, logo: { '@type': 'ImageObject', url: SITE_ORIGIN + '/96news.jpg' } },
   };
 }
+export const CEO_PHOTOS = [
+  {
+    src: '/ceo/rana-manzoor-ahmad-farooqi-founder-ceo-96-news-hd-desk.jpg',
+    width: 720,
+    height: 960,
+    alt: 'Rana Manzoor Ahmad Farooqi, Founder and CEO of 96 News HD, working at the Central Newsroom Bureau desk in Lahore',
+    caption: 'Rana Manzoor Ahmad Farooqi (Founder & CEO, 96 News HD) at the Central Newsroom Bureau in Lahore.',
+  },
+  {
+    src: '/ceo/rana-manzoor-ahmad-farooqi-founder-ceo-96-news-hd-conference.jpg',
+    width: 720,
+    height: 720,
+    alt: 'Rana Manzoor Ahmad Farooqi, Founder and Chief Executive Officer of 96 News HD, attending a conference',
+    caption: 'Founder & CEO Rana Manzoor Ahmad during a media conference and seminar.',
+  },
+  {
+    src: '/ceo/rana-manzoor-ahmad-farooqi-founder-ceo-96-news-hd-imran-khan.jpg',
+    width: 720,
+    height: 528,
+    alt: 'Rana Manzoor Ahmad Farooqi, Founder and CEO of 96 News HD, during press coverage with Imran Khan',
+    caption: 'Rana Manzoor Ahmad Farooqi (Founder & CEO, 96 News HD) during field press coverage with Imran Khan.',
+  },
+];
+export function organizationSchema() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'NewsMediaOrganization',
+    '@id': SITE_ORIGIN + '/#organization',
+    name: '96 News HD',
+    legalName: '96 News HD Pakistan LIMITED',
+    alternateName: '96 نیوز ایچ ڈی',
+    url: SITE_ORIGIN,
+    slogan: 'ہر خبر باوثوق',
+    foundingDate: '2019-01',
+    logo: SITE_ORIGIN + '/96news.jpg',
+    founder: {
+      '@type': 'Person',
+      '@id': SITE_ORIGIN + '/about#ceo',
+      name: 'Rana Manzoor Ahmad Farooqi',
+      alternateName: ['Rana Manzoor Ahmad', 'Rana Manzoor'],
+      url: SITE_ORIGIN + '/about#ceo',
+    },
+    sameAs: ['https://web.facebook.com/p/96-News-HD-100068920425494/', 'https://x.com/96NewsHD', 'https://www.youtube.com/@96NewsHDofficial'],
+  };
+}
 export function ceoPersonSchema() {
   return {
     '@context': 'https://schema.org',
     '@type': 'Person',
     '@id': SITE_ORIGIN + '/about#ceo',
     name: 'Rana Manzoor Ahmad Farooqi',
-    alternateName: 'Rana Manzoor',
-    jobTitle: 'Chief Executive Officer (CEO)',
-    description: 'Chief Executive Officer of 96 News HD (96 News HD Pakistan LIMITED), overseeing editorial governance, independent Urdu journalism, and newsroom operations from Lahore, Pakistan.',
+    alternateName: ['Rana Manzoor Ahmad', 'Rana Manzoor'],
+    jobTitle: 'Founder & Chief Executive Officer (CEO)',
+    description: 'Founder and Chief Executive Officer of 96 News HD (96 News HD Pakistan LIMITED), launched in January 2019, overseeing editorial governance, independent Urdu journalism, and newsroom operations from Lahore, Pakistan.',
     url: SITE_ORIGIN + '/about#ceo',
     mainEntityOfPage: SITE_ORIGIN + '/about',
     email: 'mailto:' + CONTACT_EMAIL,
     telephone: '+92-300-8687435',
+    image: CEO_PHOTOS.map((photo, index) => ({
+      '@type': 'ImageObject',
+      url: SITE_ORIGIN + photo.src,
+      contentUrl: SITE_ORIGIN + photo.src,
+      width: photo.width,
+      height: photo.height,
+      caption: photo.caption,
+      representativeOfPage: index === 0,
+    })),
     workLocation: {
       '@type': 'Place',
       name: 'Central Newsroom Bureau, Lahore',
       address: { '@type': 'PostalAddress', addressLocality: 'Lahore', addressRegion: 'Punjab', addressCountry: 'PK' },
     },
-    worksFor: {
-      '@type': 'NewsMediaOrganization',
-      '@id': SITE_ORIGIN + '/#organization',
-      name: '96 News HD',
-      legalName: '96 News HD Pakistan LIMITED',
-      alternateName: '96 نیوز ایچ ڈی',
-      url: SITE_ORIGIN,
-      logo: SITE_ORIGIN + '/96news.jpg',
-      sameAs: ['https://web.facebook.com/p/96-News-HD-100068920425494/', 'https://x.com/96NewsHD', 'https://www.youtube.com/@96NewsHDofficial'],
-    },
+    worksFor: organizationSchema(),
     knowsAbout: ['Urdu Journalism', 'Digital News Publishing', 'Editorial Standards', 'Regional News Operations'],
   };
 }

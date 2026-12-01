@@ -19,8 +19,8 @@ export default function ContactPage() {
           <div className="contact-box">
             <h2>Official Contact Details</h2>
             <div className="contact-item">
-              <strong>Chief Executive Officer (CEO)</strong>
-              <span>Rana Manzoor Ahmad Farooqi</span>
+              <strong>Founder &amp; Chief Executive Officer (CEO)</strong>
+              <span>Rana Manzoor Ahmad Farooqi (Rana Manzoor Ahmad)</span>
             </div>
             <div className="contact-item">
               <strong>Official Email</strong>
