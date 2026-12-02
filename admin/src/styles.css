@@ -2688,6 +2688,10 @@ tr.nfc-clone-alert td { background: #392022; color: #ffb4ae; }
   .nfc-gate-actions .button { width: 100%; }
 }
 
+.activity-panel .table-scroll.is-loading { opacity: 0.55; transition: opacity 0.15s; pointer-events: none; }
+.activity-panel .table-footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+.activity-panel .table-footer > div > span { font-size: 13px; color: var(--ink); font-weight: 600; min-width: 44px; text-align: center; }
+.activity-panel .table-footer .icon-button { min-width: 34px; height: 34px; color: var(--ink); }
 .activity-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 14px; }
 .activity-filter-pill { border: 1px solid var(--line); background: #14181e; color: var(--muted); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .activity-filter-pill:hover { color: var(--text); border-color: #4b5563; }

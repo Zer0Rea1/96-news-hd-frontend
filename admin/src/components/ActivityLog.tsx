@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowClockwise, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { request } from "../api";
 import { ErrorMessage } from "./common";
 import PhotoCleanup from "./PhotoCleanup";
+
+const PAGE_SIZE = 50;
 
 const CATEGORIES = [
   { id: "all", label: "All" },
@@ -51,31 +53,47 @@ export default function ActivityLog() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    let alive = true;
+    const controller = new AbortController();
     setLoading(true);
     setError("");
     const query = category === "all" ? `/admin/activity?page=${page}` : `/admin/activity?page=${page}&category=${category}`;
-    void request<{ activities: Activity[]; total: number }>(query)
+    void request<{ activities: Activity[]; total: number | null }>(query, { signal: controller.signal })
       .then((data) => {
-        if (alive) {
-          setActivities(data.activities);
-          setTotal(data.total);
+        if (controller.signal.aborted) return;
+        const safeTotal = typeof data.total === "number" ? data.total : data.activities.length;
+        const maxPage = Math.max(1, Math.ceil(safeTotal / PAGE_SIZE));
+        if (page > maxPage) {
+          setPage(maxPage);
+          return;
         }
+        setActivities(data.activities);
+        setTotal(safeTotal);
       })
       .catch((err) => {
-        if (alive) setError((err as Error).message);
+        if (!controller.signal.aborted) setError((err as Error).message);
       })
       .finally(() => {
-        if (alive) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
     return () => {
-      alive = false;
+      controller.abort();
     };
   }, [page, category, refresh]);
 
-  const pages = Math.max(1, Math.ceil(total / 50));
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const currentPage = Math.min(page, pages);
+  const start = total ? (currentPage - 1) * PAGE_SIZE + 1 : 0;
+  const end = total ? Math.min(currentPage * PAGE_SIZE, total) : 0;
+
+  function goToPage(nextPage: number) {
+    const clamped = Math.max(1, Math.min(pages, nextPage));
+    if (clamped === currentPage) return;
+    setPage(clamped);
+    panelRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
+  }
 
   return (
     <>
@@ -90,7 +108,7 @@ export default function ActivityLog() {
           Refresh activity
         </button>
       </div>
-      <section className="directory-panel activity-panel" aria-label="Admin activity log">
+      <section ref={panelRef} className="directory-panel activity-panel" aria-label="Admin activity log">
         <div className="activity-filters" role="tablist" aria-label="Filter activity by category">
           {CATEGORIES.map((item) => (
             <button
@@ -109,7 +127,7 @@ export default function ActivityLog() {
           ))}
         </div>
         <ErrorMessage message={error} />
-        {loading ? (
+        {loading && !activities.length ? (
           <div className="loading" role="status">Loading activity…</div>
         ) : error ? (
           <button className="button secondary" onClick={() => setRefresh((value) => value + 1)}>Try again</button>
@@ -119,7 +137,7 @@ export default function ActivityLog() {
             <p>Recorded changes for this category will appear here.</p>
           </div>
         ) : (
-          <div className="table-scroll">
+          <div className={`table-scroll${loading ? " is-loading" : ""}`}>
             <table>
               <thead>
                 <tr>
@@ -168,22 +186,26 @@ export default function ActivityLog() {
           </div>
         )}
         <div className="table-footer">
-          <span>{total} recorded {total === 1 ? "event" : "events"}</span>
+          <span>
+            {total ? `${start}–${end} of ${total} recorded ${total === 1 ? "event" : "events"}` : "0 recorded events"}
+          </span>
           <div>
             <button
               className="icon-button"
               aria-label="Previous activity page"
-              disabled={loading || page === 1}
-              onClick={() => setPage((value) => value - 1)}
+              disabled={loading || currentPage === 1}
+              onClick={() => goToPage(currentPage - 1)}
             >
               <CaretLeft size={16} />
             </button>
-            <span>{page} / {pages}</span>
+            <span>
+              {currentPage} / {pages}
+            </span>
             <button
               className="icon-button"
               aria-label="Next activity page"
-              disabled={loading || page >= pages}
-              onClick={() => setPage((value) => value + 1)}
+              disabled={loading || currentPage >= pages}
+              onClick={() => goToPage(currentPage + 1)}
             >
               <CaretRight size={16} />
             </button>

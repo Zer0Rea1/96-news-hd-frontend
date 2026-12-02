@@ -33,7 +33,6 @@ export default function ReporterCard({ reporter, language }: {
           <span className="press-card-authority" aria-hidden="true" />
           <div className="press-card-identity">
             <strong className={`press-card-name ${reporter.name.length > 40 ? "press-card-name-long" : ""}`} title={reporter.name}>{reporter.name}</strong>
-            <span className="press-card-father" title={reporter.father_name}>{t.father}: {reporter.father_name}</span>
             <strong className="press-card-designation" title={reporter.designation}>{reporter.designation}</strong>
             <span className="press-card-city" title={reporter.city}>{reporter.city}</span>
           </div>

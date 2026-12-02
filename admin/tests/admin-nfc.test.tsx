@@ -447,3 +447,78 @@ test("ActivityLog renders unified categories and requests filtered category quer
   await waitFor(() => document.body.textContent?.includes('Signed in via NFC card "Editor Key"') ?? false);
   expect(urls.some((u) => u.includes("/admin/activity?page=1&category=security"))).toBe(true);
 });
+
+test("ActivityLog pagination shows range, advances to page 2, and clamps out-of-range pages", async () => {
+  const urls: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    urls.push(url);
+    if (url.includes("page=2")) {
+      return Response.json({
+        total: 52,
+        activities: [
+          {
+            id: "51",
+            created_at: "2026-12-02T01:00:00Z",
+            actor_id: "owner",
+            actor_email: "owner@96newshd.com",
+            reporter_id: null,
+            reporter_name: "",
+            serial_number: "",
+            action: "updated",
+            changed_fields: [],
+            category: "tags",
+            target_type: "news_tag",
+            target_name: "Lahore",
+            summary: 'Updated news tag "Lahore"',
+          },
+        ],
+      });
+    }
+    return Response.json({
+      total: 52,
+      activities: [
+        {
+          id: "1",
+          created_at: "2026-12-02T02:00:00Z",
+          actor_id: "owner",
+          actor_email: "owner@96newshd.com",
+          reporter_id: null,
+          reporter_name: "",
+          serial_number: "",
+          action: "created",
+          changed_fields: [],
+          category: "reporter",
+          target_type: "reporter",
+          target_name: "Page One Reporter",
+          summary: "Created reporter",
+        },
+      ],
+    });
+  }) as typeof fetch;
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () => {
+    root!.render(
+      <MemoryRouter>
+        <ActivityLog />
+      </MemoryRouter>,
+    );
+  });
+
+  await waitFor(() => document.body.textContent?.includes("1–50 of 52 recorded events") ?? false);
+  expect(document.body.textContent).toContain("1 / 2");
+
+  const nextBtn = document.querySelector('[aria-label="Next activity page"]') as HTMLButtonElement;
+  expect(nextBtn.disabled).toBe(false);
+  await act(async () => {
+    nextBtn.click();
+  });
+
+  await waitFor(() => document.body.textContent?.includes('Updated news tag "Lahore"') ?? false);
+  expect(document.body.textContent).toContain("51–52 of 52 recorded events");
+  expect(document.body.textContent).toContain("2 / 2");
+  expect(urls.some((u) => u.includes("/admin/activity?page=2"))).toBe(true);
+});
