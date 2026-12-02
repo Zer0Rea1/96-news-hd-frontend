@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, NavLink, Route, Routes } from "react-router-dom";
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import {
   UsersThree,
@@ -29,6 +29,7 @@ import {
   ShareNetwork,
 } from "@phosphor-icons/react";
 import { configured, supabase, request, loadReporters } from "./api";
+import * as api from "./api";
 import {
   credentialStatus,
   expiringSoon,
@@ -58,8 +59,10 @@ import Applications from "./components/Applications";
 import ActivityLog from "./components/ActivityLog";
 import BulkQRCodeDialog from "./components/BulkQRCodeDialog";
 import { ProfileContent } from "./components/Profile";
+import NfcAuthGate from "./components/NfcAuthGate";
+import SecurityKeys from "./components/SecurityKeys";
 
-function Login() {
+function Login({ onNfcSignedIn }: { onNfcSignedIn: (notice?: string) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -157,6 +160,10 @@ function Login() {
               <span>Sign in with Google</span>
             </button>
           </form>
+          <div className="login-divider">
+            <span>or</span>
+          </div>
+          <NfcAuthGate onVerified={onNfcSignedIn} />
           <div className="login-help">
             Access is limited to the 96 News HD owner account.
           </div>
@@ -165,13 +172,23 @@ function Login() {
     </div>
   );
 }
-function Admin({ session }: { session: Session | null }) {
+function Admin({
+  session,
+  nfcSessionKey,
+  initialToast = "",
+  onSignedOut,
+}: {
+  session: Session | null;
+  nfcSessionKey: number;
+  initialToast?: string;
+  onSignedOut: () => void;
+}) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [ownerChecked, setOwnerChecked] = useState(false);
   const [reporters, setReporters] = useState<Reporter[]>([]);
-  const [loading, setLoading] = useState(configured);
+  const [loading, setLoading] = useState(configured || nfcSessionKey > 0);
   const [error, setError] = useState("");
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState(initialToast);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [city, setCity] = useState("all");
@@ -199,6 +216,7 @@ function Admin({ session }: { session: Session | null }) {
   }
   useEffect(() => {
     const controller = new AbortController();
+    setOwnerChecked(false);
     request<{ owner: boolean }>("/admin/session", { signal: controller.signal }).then(result => {
       if (controller.signal.aborted) return;
       setIsAdmin(result.owner === true);
@@ -209,7 +227,7 @@ function Admin({ session }: { session: Session | null }) {
       if (!controller.signal.aborted) setOwnerChecked(true);
     });
     return () => controller.abort();
-  }, [session?.access_token]);
+  }, [session?.access_token, nfcSessionKey]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 4000);
@@ -358,7 +376,11 @@ function Admin({ session }: { session: Session | null }) {
           <NavLink to="/admin/applications" onClick={() => setMobileMenu(false)}><ContactlessPayment size={21} />Applications</NavLink>
           <NavLink to="/admin/activity" onClick={() => setMobileMenu(false)}>
             <Clock size={21} />
-            Reporter activity
+            Activity log
+          </NavLink>
+          <NavLink to="/admin/security" onClick={() => setMobileMenu(false)}>
+            <ShieldCheck size={21} />
+            Security
           </NavLink>
         </nav>
         <div className="sidebar-bottom">
@@ -393,14 +415,27 @@ function Admin({ session }: { session: Session | null }) {
               <span />
               API connected
             </span>
-            {configured && (
+            {(configured || nfcSessionKey > 0) && (
               <button
                 className="icon-button"
                 aria-label="Sign out"
                 onClick={() => {
-                  void supabase!.auth.signOut().then(({ error }) => {
-                    if (error) setError(error.message);
-                  });
+                  void (async () => {
+                    if (api.getNfcToken?.()) {
+                      try {
+                        await request("/admin/nfc/logout", { method: "POST" });
+                      } catch {
+                        /* Best-effort server logout before clearing local session. */
+                      }
+                    }
+                    api.clearNfcToken?.();
+                    setIsAdmin(false);
+                    onSignedOut();
+                    if (supabase && session) {
+                      const { error } = await supabase.auth.signOut();
+                      if (error) setError(error.message);
+                    }
+                  })();
                 }}
               >
                 <SignOut size={21} />
@@ -744,6 +779,7 @@ function Admin({ session }: { session: Session | null }) {
                   }
                 />
                 <Route path="activity" element={<ActivityLog />} />
+                <Route path="security" element={<SecurityKeys />} />
                 <Route path="*" element={<Navigate to="/admin" replace />} />
               </Routes>
             </>
@@ -858,8 +894,21 @@ function MapIcon() {
   return <Globe size={16} />;
 }
 export default function AdminEntry() {
+  const location = useLocation();
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(configured);
+  const [nfcSignedIn, setNfcSignedIn] = useState(() => Boolean(api.getNfcToken?.()));
+  const [nfcSessionKey, setNfcSessionKey] = useState(() => (api.getNfcToken?.() ? 1 : 0));
+  const [initialToast, setInitialToast] = useState("");
+
+  useEffect(() => {
+    if (typeof api.subscribeNfcRequired !== "function") return;
+    return api.subscribeNfcRequired(() => {
+      setNfcSignedIn(false);
+      setNfcSessionKey(0);
+    });
+  }, []);
+
   useEffect(() => {
     if (!supabase) return;
     void supabase.auth
@@ -875,11 +924,45 @@ export default function AdminEntry() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  const isNfcLoginRoute =
+    location.pathname === "/nfc-login" ||
+    location.pathname === "/admin/nfc-login";
+
+  if (isNfcLoginRoute) {
+    const challengeId = new URLSearchParams(location.search).get("c") || "";
+    return (
+      <div className="login-page">
+        <main className="login-main nfc-approve-main">
+          <NfcAuthGate approveMode challengeId={challengeId} />
+        </main>
+      </div>
+    );
+  }
+
+  function handleNfcSignedIn(notice?: string) {
+    setInitialToast(notice || "");
+    setNfcSignedIn(true);
+    setNfcSessionKey((k) => k + 1);
+  }
+
+  function handleSignedOut() {
+    setNfcSignedIn(false);
+    setNfcSessionKey(0);
+    setInitialToast("");
+  }
+
   return checking ? (
     <div className="loading full-loading">Opening the pressroom…</div>
-  ) : !session ? (
-    <Login />
+  ) : !session && !nfcSignedIn ? (
+    <Login onNfcSignedIn={handleNfcSignedIn} />
   ) : (
-    <Admin key={session.user.id} session={session} />
+    <Admin
+      key={session?.user.id ?? `nfc-${nfcSessionKey}`}
+      session={session}
+      nfcSessionKey={nfcSessionKey}
+      initialToast={initialToast}
+      onSignedOut={handleSignedOut}
+    />
   );
 }

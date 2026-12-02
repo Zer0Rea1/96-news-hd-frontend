@@ -1,6 +1,13 @@
+import os from "node:os";
 import path from "node:path";
+
+const lanHosts = Object.values(os.networkInterfaces())
+  .flat()
+  .filter((info) => info && info.family === "IPv4" && !info.internal)
+  .map((info) => info.address);
+
 export default {
-  allowedDevOrigins: ["127.0.0.1", "localhost"],
+  allowedDevOrigins: ["127.0.0.1", "localhost", ...lanHosts],
   poweredByHeader: false,
   async redirects() {
     return [

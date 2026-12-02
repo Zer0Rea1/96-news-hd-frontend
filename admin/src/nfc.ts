@@ -1,10 +1,10 @@
 import { PROFILE_ORIGIN } from "./config";
 export type NfcRecord = { recordType: string; data?: DataView; encoding?: string };
 export interface NfcReader {
-  onreading: ((event: { message: { records: readonly NfcRecord[] } }) => void) | null;
+  onreading: ((event: { serialNumber?: string; message: { records: readonly NfcRecord[] } }) => void) | null;
   onreadingerror: (() => void) | null;
   scan(options: { signal: AbortSignal }): Promise<void>;
-  write(message: { records: { recordType: "url"; data: string }[] }, options: { signal: AbortSignal; overwrite: boolean }): Promise<void>;
+  write(message: { records: { recordType: "url" | "text"; data: string }[] }, options: { signal: AbortSignal; overwrite: boolean }): Promise<void>;
 }
 type NfcWindow = Window & { NDEFReader?: new () => NfcReader };
 export function nfcUnavailable() {
@@ -38,4 +38,49 @@ export function nfcError(error: unknown) {
   if (name === "NotReadableError" || name === "NetworkError") return "Could not access the card. Turn on NFC, unlock your phone and hold the card against its NFC antenna.";
   if (name === "NotWritableError" || name === "NoModificationAllowedError") return "The card is locked, too small or already contains data. Use a writable card; enable replacement only when you intend to overwrite it.";
   return error instanceof Error ? error.message : "The NFC operation failed. Try again.";
+}
+
+const ADMIN_NFC_PAYLOAD_RE =
+  /^96hd-nfc:v1:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[A-Za-z0-9_+/=-]+$/i;
+
+export function parseAdminNfcPayload(records: readonly NfcRecord[]): string {
+  const payloads = new Set<string>();
+  let sawOversized = false;
+  for (const record of records) {
+    if (record.recordType !== "text" || !record.data) continue;
+    if (record.data.byteLength > 512) {
+      sawOversized = true;
+      continue;
+    }
+    try {
+      const text = new TextDecoder(record.encoding || "utf-8", { fatal: true })
+        .decode(record.data)
+        .trim();
+      if (ADMIN_NFC_PAYLOAD_RE.test(text)) payloads.add(text);
+    } catch {
+      /* Ignore unreadable or malformed text records. */
+    }
+  }
+  if (payloads.size > 1) {
+    throw new Error("This card contains more than one admin security key. Use a card with one key.");
+  }
+  if (payloads.size === 0) {
+    throw new Error(
+      sawOversized
+        ? "The NFC text record exceeds 512 bytes. Use a valid NTAG215 security key."
+        : "No valid 96 News HD admin security key was found on this card.",
+    );
+  }
+  return [...payloads][0];
+}
+
+export async function writeAdminNfcPayload(
+  reader: NfcReader,
+  payload: string,
+  signal: AbortSignal,
+) {
+  await reader.write(
+    { records: [{ recordType: "text", data: payload }] },
+    { signal, overwrite: true },
+  );
 }

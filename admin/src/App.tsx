@@ -11,6 +11,7 @@ export default function App() {
       }
     >
       <Routes>
+        <Route path="/nfc-login" element={<Admin />} />
         <Route path="/admin/*" element={<Admin />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
